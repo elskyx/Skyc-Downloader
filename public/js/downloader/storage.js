@@ -59,12 +59,11 @@ export async function downloadAndSaveMediaStream({
   }
 
   // 2. Android Native Bridge Streaming (OkHttp -> Public Media File)
-  const nativeHttp = window.SkycNativeHttp || window.SkycNativeHttp;
-  if (nativeHttp?.downloadFileNative) {
+  if (window.SkycNativeHttp?.downloadFileNative) {
     try {
       onProgress(15, "Connecting Android native stream...");
       const payload = JSON.stringify({ url, filename, subfolder });
-      const rawRes = nativeHttp.downloadFileNative(payload);
+      const rawRes = window.SkycNativeHttp.downloadFileNative(payload);
       const res = JSON.parse(rawRes);
       if (res && res.success) {
         onProgress(100, "Saved to device");

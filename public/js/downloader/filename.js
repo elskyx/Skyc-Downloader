@@ -31,7 +31,7 @@ export function getMediaTargetDirectory(mediaType) {
   let custom = null;
   if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
     try {
-      custom = localStorage.getItem("skyc_custom_storage_dir") || localStorage.getItem("skyc_custom_storage_dir");
+      custom = localStorage.getItem("skyc_custom_storage_dir");
     } catch (_) {}
   }
   if (custom && custom.trim()) return custom.trim();

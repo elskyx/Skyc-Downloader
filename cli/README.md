@@ -1,6 +1,6 @@
 # @elskyx/skyc
 
-Universal client-side media downloader CLI with Mori-inspired aesthetic. Save watermark-free videos, lossless FLAC & MP3 music, and photos from 16+ platforms.
+Universal client-side media downloader CLI with a Claude-inspired aesthetic. Save watermark-free videos, music, and photos from 16+ platforms.
 
 ## Installation
 
@@ -24,7 +24,7 @@ skyc
 # Direct URL download
 skyc https://www.tiktok.com/@user/video/123456789
 
-# Extract MP3 / FLAC Audio Only
+# Extract MP3 Audio Only
 skyc https://youtu.be/dQw4w9WgXcQ -a
 
 # Compile Photo Album into PDF

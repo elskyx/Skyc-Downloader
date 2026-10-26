@@ -17,34 +17,29 @@ export async function getScraperEngine() {
   const globalObj = typeof window !== "undefined" ? window : globalThis;
 
   // 1. Check if bundle.js was loaded as global script
-  const foundGlobal = globalObj.__SkycScraperEngine || globalObj.__SkycScraperEngine;
-  if (foundGlobal?.extractMedia) {
-    _engineInstance = foundGlobal;
+  if (globalObj.__SkycScraperEngine?.extractMedia) {
+    _engineInstance = globalObj.__SkycScraperEngine;
     return _engineInstance;
   }
 
   // 2. Check for OTA Hot-Patch in localStorage
   if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
     try {
-      const activeVer = parseInt(localStorage.getItem("skyc_active_scraper_version") || localStorage.getItem("skyc_active_scraper_version") || "0", 10);
+      const activeVer = parseInt(localStorage.getItem("skyc_active_scraper_version") || "0", 10);
       if (activeVer < BUNDLED_SCRAPER_VERSION) {
         // Clear stale cached scraper hot-patches
         localStorage.removeItem("skyc_patched_scraper_bin");
         localStorage.removeItem("skyc_active_scraper_version");
         localStorage.removeItem("skyc_active_scraper_hash");
-        localStorage.removeItem("skyc_patched_scraper_bin");
-        localStorage.removeItem("skyc_active_scraper_version");
-        localStorage.removeItem("skyc_active_scraper_hash");
       } else {
-        const patchedScript = localStorage.getItem("skyc_patched_scraper_bin") || localStorage.getItem("skyc_patched_scraper_bin");
+        const patchedScript = localStorage.getItem("skyc_patched_scraper_bin");
         if (patchedScript && activeVer >= BUNDLED_SCRAPER_VERSION) {
           console.log(`[Skyc] Executing OTA Hot-Patched Scraper Core v${activeVer}`);
           const otaFunction = new Function("exports", patchedScript);
           const otaExports = {};
           otaFunction(otaExports);
-          const otaFound = otaExports.__SkycScraperEngine || otaExports.__SkycScraperEngine || globalObj.__SkycScraperEngine || globalObj.__SkycScraperEngine;
-          if (otaFound?.extractMedia) {
-            _engineInstance = otaFound;
+          if (otaExports.__SkycScraperEngine?.extractMedia || globalObj.__SkycScraperEngine?.extractMedia) {
+            _engineInstance = otaExports.__SkycScraperEngine || globalObj.__SkycScraperEngine;
             return _engineInstance;
           }
         }
@@ -57,7 +52,7 @@ export async function getScraperEngine() {
   // 3. Fallback: dynamically load bundle.js
   try {
     const mod = await import("./bundle.js");
-    const engine = mod?.default || mod?.__SkycScraperEngine || mod?.__SkycScraperEngine || globalObj.__SkycScraperEngine || globalObj.__SkycScraperEngine;
+    const engine = mod?.default || mod?.__SkycScraperEngine || globalObj.__SkycScraperEngine;
     if (engine?.extractMedia) {
       _engineInstance = engine;
       return _engineInstance;
@@ -76,7 +71,7 @@ export async function getScraperEngine() {
       const bundlePath = path.join(currentDir, "bundle.js");
       if (fs.existsSync(bundlePath)) {
         const code = fs.readFileSync(bundlePath, "utf-8");
-        const fn = new Function("module", "exports", "globalThis", `${code}\nreturn globalThis.__SkycScraperEngine || globalThis.__SkycScraperEngine;`);
+        const fn = new Function("module", "exports", "globalThis", `${code}\nreturn globalThis.__SkycScraperEngine;`);
         const exports = {};
         const engine = fn({ exports }, exports, globalObj);
         if (engine?.extractMedia) {

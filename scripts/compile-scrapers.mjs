@@ -32,7 +32,7 @@ async function build() {
       sourcemap: false,
       platform: "neutral",
       footer: {
-        js: "\nconst __ZennxScraperEngine = __SkycScraperEngine;\nif (typeof module !== 'undefined' && module.exports) { module.exports = __SkycScraperEngine; }\nif (typeof window !== 'undefined') { window.__SkycScraperEngine = __SkycScraperEngine; window.__ZennxScraperEngine = __SkycScraperEngine; }\nif (typeof globalThis !== 'undefined') { globalThis.__SkycScraperEngine = __SkycScraperEngine; globalThis.__ZennxScraperEngine = __SkycScraperEngine; }\n",
+        js: "\nif (typeof module !== 'undefined' && module.exports) { module.exports = __SkycScraperEngine; }\nif (typeof window !== 'undefined') { window.__SkycScraperEngine = __SkycScraperEngine; }\nif (typeof globalThis !== 'undefined') { globalThis.__SkycScraperEngine = __SkycScraperEngine; }\n",
       },
     });
     compiledCode = fs.readFileSync(outPublic, "utf-8");
@@ -73,10 +73,8 @@ var __SkycScraperEngine = (function() {
     extractMedia
   };
 })();
-var __ZennxScraperEngine = __SkycScraperEngine;
 if (typeof window !== "undefined") {
   window.__SkycScraperEngine = __SkycScraperEngine;
-  window.__ZennxScraperEngine = __SkycScraperEngine;
 }
 if (typeof module !== "undefined" && module.exports) {
   module.exports = __SkycScraperEngine;

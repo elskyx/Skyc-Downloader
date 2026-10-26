@@ -1,7 +1,7 @@
 {
   "name": "@elskyx/skyc",
-  "version": "1.6.7",
-  "description": "Skyc Downloader — Universal client-side media downloader CLI. Save anything, from anywhere. No watermarks. No tracking.",
+  "version": "1.8.67",
+  "description": "Skyc Downloader — Universal client-side media downloader CLI with a Claude-inspired theme. Save anything, from anywhere. No watermarks. No tracking.",
   "type": "module",
   "bin": {
     "skyc": "index.js"

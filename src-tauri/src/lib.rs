@@ -186,25 +186,21 @@ async fn download_media_stream(
                 let pct = ((downloaded_bytes as f64 / total as f64) * 100.0).min(100.0) as u8;
                 if pct != last_percent {
                     last_percent = pct;
-                    let payload = DownloadProgressPayload {
+                    let _ = app.emit("skyc://download-progress", DownloadProgressPayload {
                         filename: filename.clone(),
                         downloaded: downloaded_bytes,
                         total: Some(total),
                         percent: pct,
-                    };
-                    let _ = app.emit("skyc://download-progress", payload.clone());
-                    let _ = app.emit("skyc://download-progress", payload);
+                    });
                 }
             }
         } else {
-            let payload = DownloadProgressPayload {
+            let _ = app.emit("skyc://download-progress", DownloadProgressPayload {
                 filename: filename.clone(),
                 downloaded: downloaded_bytes,
                 total: None,
                 percent: 0,
-            };
-            let _ = app.emit("skyc://download-progress", payload.clone());
-            let _ = app.emit("skyc://download-progress", payload);
+            });
         }
     }
 

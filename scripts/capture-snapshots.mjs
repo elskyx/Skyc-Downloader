@@ -48,7 +48,7 @@ server.listen(4892, async () => {
 
     const snapshots = [
       {
-        base: 'home-dark',
+        name: 'skyc-home-dark.png',
         setup: async () => {
           await page.goto('http://localhost:4892');
           await page.evaluate(() => {
@@ -59,7 +59,7 @@ server.listen(4892, async () => {
         }
       },
       {
-        base: 'home-light',
+        name: 'skyc-home-light.png',
         setup: async () => {
           await page.evaluate(() => {
             document.documentElement.setAttribute('data-theme', 'light');
@@ -69,7 +69,7 @@ server.listen(4892, async () => {
         }
       },
       {
-        base: 'batch',
+        name: 'skyc-batch.png',
         setup: async () => {
           await page.evaluate(() => {
             document.documentElement.setAttribute('data-theme', 'dark');
@@ -80,7 +80,7 @@ server.listen(4892, async () => {
         }
       },
       {
-        base: 'platforms',
+        name: 'skyc-platforms.png',
         setup: async () => {
           await page.evaluate(() => {
             document.documentElement.setAttribute('data-theme', 'dark');
@@ -91,7 +91,7 @@ server.listen(4892, async () => {
         }
       },
       {
-        base: 'settings',
+        name: 'skyc-settings.png',
         setup: async () => {
           await page.evaluate(() => {
             document.documentElement.setAttribute('data-theme', 'dark');
@@ -102,7 +102,7 @@ server.listen(4892, async () => {
         }
       },
       {
-        base: 'downloads',
+        name: 'skyc-downloads.png',
         setup: async () => {
           await page.evaluate(() => {
             document.documentElement.setAttribute('data-theme', 'dark');
@@ -116,22 +116,18 @@ server.listen(4892, async () => {
 
     for (const snap of snapshots) {
       await snap.setup();
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(500);
+      const newName = snap.name.replace(/^skyc-/, 'skyc-downloader-');
+      const out1New = path.join(aboutDir, newName);
+      const out1Old = path.join(aboutDir, snap.name);
+      const out2New = path.join(landingDir, newName);
+      const out2Old = path.join(landingDir, snap.name);
 
-      const skycFull = `skyc-downloader-${snap.base}.png`;
-      const skycShort = `skyc-${snap.base}.png`;
-
-      const primaryPath = path.join(landingDir, skycFull);
-      await page.screenshot({ path: primaryPath });
-
-      // Mirror to landingDir
-      fs.copyFileSync(primaryPath, path.join(landingDir, skycShort));
-
-      // Mirror to aboutDir
-      fs.copyFileSync(primaryPath, path.join(aboutDir, skycFull));
-      fs.copyFileSync(primaryPath, path.join(aboutDir, skycShort));
-
-      console.log(`Saved snapshot: ${skycFull} and ${skycShort}`);
+      await page.screenshot({ path: out1New });
+      fs.copyFileSync(out1New, out1Old);
+      fs.copyFileSync(out1New, out2New);
+      fs.copyFileSync(out1New, out2Old);
+      console.log(`Saved snapshot: ${newName} & ${snap.name}`);
     }
 
     await browser.close();

@@ -1,4 +1,4 @@
-/* public/css/components.css — Mori Neo-Brutalist Reusable Components */
+/* public/css/components.css */
 
 /* Buttons */
 .btn {
@@ -7,106 +7,100 @@
   justify-content: center;
   gap: 0.5rem;
   font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
+  font-size: 0.92rem;
+  font-weight: 500;
   padding: 0.65rem 1.25rem;
-  border-radius: var(--radius-l);
-  border: 1.5px solid var(--primary);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
   cursor: pointer;
   user-select: none;
-  transition: var(--transition);
+  transition: all var(--duration-fast) var(--ease-smooth);
   text-decoration: none;
   line-height: 1.2;
 }
 
 .btn:active {
-  transform: translateY(0);
-  box-shadow: 1px 1px 0px var(--primary);
+  transform: scale(0.98);
 }
 
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none !important;
-  box-shadow: none !important;
 }
 
 .btn-primary {
-  background-color: var(--primary);
-  color: var(--on-primary);
-  box-shadow: 2px 2px 0px var(--primary);
+  background-color: var(--accent-primary);
+  color: #FAF9F5;
+  border-color: transparent;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(217, 119, 87, 0.22);
 }
 
 .btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0px var(--primary);
+  background-color: var(--accent-hover);
+  box-shadow: 0 4px 12px rgba(217, 119, 87, 0.32);
 }
 
 .btn-secondary {
-  background-color: var(--surface);
-  color: var(--text-main);
-  box-shadow: 2px 2px 0px var(--primary);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0px var(--primary);
+  background-color: var(--bg-surface);
+  border-color: var(--border-strong);
 }
 
 .btn-ghost {
   background: transparent;
-  color: var(--text-main);
-  border-color: transparent;
+  color: var(--text-secondary);
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background-color: var(--surface);
-  border-color: var(--primary);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .btn-icon {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface);
-  border: 1.5px solid var(--primary);
-  color: var(--text-main);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  transition: var(--transition);
+  transition: all var(--duration-fast) var(--ease-smooth);
 }
 
 .btn-icon:hover {
-  transform: translateY(-2px);
-  box-shadow: 2px 2px 0px var(--primary);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .btn-icon.active {
-  background-color: var(--primary);
-  color: var(--on-primary);
+  background-color: var(--accent-subtle);
+  color: var(--accent-primary);
 }
 
-/* Mori Cards */
-.claude-card,
-.media-card,
-.mori-card {
-  background-color: var(--surface);
-  border: 1.5px solid var(--primary);
-  border-radius: var(--radius-xl);
+/* Claude Card */
+.claude-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
-  box-shadow: 4px 4px 0px var(--primary);
-  transition: var(--transition);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--duration-fast) var(--ease-smooth),
+              box-shadow var(--duration-fast) var(--ease-smooth);
 }
 
-.claude-card:hover,
-.media-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 5px 5px 0px var(--primary);
+.claude-card:hover {
+  border-color: var(--border-strong);
 }
 
 /* Badges & Chips */
@@ -115,37 +109,29 @@
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.25rem 0.55rem;
-  border-radius: var(--radius-s);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border: 1px solid var(--primary);
+  letter-spacing: 0.04em;
 }
 
 .badge-terracotta {
-  background-color: var(--brand-terracotta-bg);
-  color: var(--brand-terracotta);
-  border-color: var(--brand-terracotta);
+  background-color: var(--accent-subtle);
+  color: var(--accent-primary);
+  border: 1px solid var(--accent-border);
 }
 
 .badge-neutral {
-  background-color: var(--surface);
-  color: var(--text-main);
-  border-color: var(--primary);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
 }
 
 .badge-success {
   background-color: var(--status-success-bg);
   color: var(--status-success);
-  border-color: var(--status-success);
-}
-
-.badge-cobalt {
-  background-color: var(--accent-subtle);
-  color: var(--primary);
-  border-color: var(--primary);
 }
 
 .chip-filter {
@@ -153,83 +139,77 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.45rem 0.9rem;
-  border-radius: var(--radius-l);
-  background-color: var(--bg-color);
-  color: var(--text-main);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.84rem;
-  font-weight: 600;
-  border: 1px solid var(--primary);
+  font-weight: 500;
+  border: 1px solid var(--border-subtle);
   cursor: pointer;
   user-select: none;
-  transition: var(--transition);
+  transition: all var(--duration-fast) var(--ease-smooth);
 }
 
 .chip-filter:hover {
-  background-color: var(--surface);
-  box-shadow: 2px 2px 0px var(--primary);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
 }
 
 .chip-filter.active {
-  background-color: var(--primary);
-  color: var(--on-primary);
-  box-shadow: 2px 2px 0px var(--primary);
+  background-color: var(--accent-primary);
+  color: #FAF9F5;
+  border-color: var(--accent-primary);
 }
 
 /* Floating Download Bubble Widget */
 .floating-download-widget {
   position: fixed;
-  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
-  right: max(16px, calc((100vw - 540px) / 2 + 16px));
-  z-index: 1050;
+  bottom: 5.5rem;
+  right: 1.5rem;
+  z-index: 60;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
 }
 
 .bubble-trigger-btn {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background-color: var(--surface);
-  border: 1.5px solid var(--primary);
-  box-shadow: 2px 2px 0px var(--primary);
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-floating);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   position: relative;
-  transition: var(--transition);
+  transition: transform var(--duration-fast) var(--ease-spring),
+              box-shadow var(--duration-fast) var(--ease-smooth);
 }
 
 .bubble-trigger-btn:hover {
   transform: scale(1.06);
-  box-shadow: 3px 3px 0px var(--primary);
-}
-
-.bubble-trigger-btn:active {
-  transform: scale(0.96);
-  box-shadow: 1px 1px 0px var(--primary);
 }
 
 .bubble-progress-svg {
   position: absolute;
   top: 0;
   left: 0;
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   transform: rotate(-90deg);
 }
 
 .bubble-progress-track {
-  stroke: var(--bg-color);
+  stroke: var(--bg-elevated);
   stroke-width: 3.5;
   fill: none;
 }
 
 .bubble-progress-bar {
-  stroke: var(--brand-terracotta);
+  stroke: var(--accent-primary);
   stroke-width: 3.5;
   fill: none;
   stroke-linecap: round;
@@ -237,7 +217,7 @@
 }
 
 .bubble-inner-icon {
-  color: var(--primary);
+  color: var(--accent-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -247,18 +227,18 @@
   position: absolute;
   top: -4px;
   right: -4px;
-  background-color: var(--primary);
-  color: var(--on-primary);
+  background-color: var(--accent-primary);
+  color: #FAF9F5;
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 700;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid var(--bg-color);
+  border: 2px solid var(--bg-primary);
 }
 
 /* Expandable Dropup Tray */
@@ -266,16 +246,16 @@
   display: none;
   width: 320px;
   max-height: 420px;
-  background-color: var(--surface);
-  border: 1.5px solid var(--primary);
-  border-radius: var(--radius-xl);
-  box-shadow: 6px 6px 0px var(--primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-floating);
   margin-bottom: 0.75rem;
   padding: 1rem;
   flex-direction: column;
   gap: 0.75rem;
   overflow-y: auto;
-  animation: traySlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: traySlideUp 0.22s var(--ease-spring);
 }
 
 .bubble-dropup-tray.open {
@@ -297,16 +277,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--primary);
+  border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 0.65rem;
 }
 
 .tray-title {
   font-size: 0.88rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--primary);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .tray-tasks-list {
@@ -316,9 +294,8 @@
 }
 
 .tray-task-item {
-  background-color: var(--bg-color);
-  border: 1px solid var(--primary);
-  border-radius: var(--radius-l);
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-md);
   padding: 0.65rem;
   display: flex;
   flex-direction: column;
@@ -334,8 +311,8 @@
 
 .tray-task-name {
   font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-main);
+  font-weight: 500;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -352,8 +329,7 @@
 .progress-bar-container {
   width: 100%;
   height: 6px;
-  background-color: var(--bg-color);
-  border: 1px solid var(--primary);
+  background-color: var(--bg-primary);
   border-radius: var(--radius-pill);
   overflow: hidden;
   position: relative;
@@ -361,20 +337,19 @@
 
 .progress-bar-fill {
   height: 100%;
-  background-color: var(--primary);
+  background-color: var(--accent-primary);
   border-radius: var(--radius-pill);
   width: 0%;
   transition: width 0.2s ease;
 }
 
-/* Toast Notification (Mori Signature Toast) */
-.toast-container,
-.custom-toast {
+/* Toast Notification */
+.toast-container {
   position: fixed;
-  bottom: calc(85px + env(safe-area-inset-bottom, 0px));
+  top: 1.5rem;
   left: 50%;
-  transform: translateX(-50%) translateY(0);
-  z-index: 9999;
+  transform: translateX(-50%);
+  z-index: 100;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -385,23 +360,22 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 0.6rem;
-  background-color: var(--surface);
-  color: var(--text-main);
-  border: 1.5px solid var(--primary);
-  padding: 10px 22px;
-  border-radius: var(--radius-xl);
-  box-shadow: 4px 4px 0px var(--primary);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-floating);
   font-size: 0.88rem;
-  font-weight: 700;
-  animation: toastPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  font-weight: 500;
+  animation: toastPop 0.25s var(--ease-spring);
 }
 
 @keyframes toastPop {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.95);
+    transform: translateY(-10px) scale(0.95);
   }
   to {
     opacity: 1;
@@ -409,8 +383,19 @@
   }
 }
 
-/* Focus Accessibility */
+/* ─────────────────────────────────────────────────────────────
+   Studio-Grade Keyboard Accessibility & Focus Rings (WCAG 2.4.7)
+   ───────────────────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--primary) !important;
+  outline: 2px solid var(--accent-primary) !important;
+  outline-offset: 2px !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-primary) !important;
   outline-offset: 2px !important;
 }

@@ -344,8 +344,8 @@ def run_pipeline():
     os.makedirs(tauri_dir, exist_ok=True)
 
     # PNG Icons
-    shutil.copy2(SOURCE_ICON_PATH, os.path.join(tauri_dir, "icon.png"))
-    print("  [+] icon.png (512x512 exact master copy)")
+    master.save(os.path.join(tauri_dir, "icon.png"), "PNG")
+    print("  [+] icon.png (512x512)")
     
     icon_256 = master.resize((256, 256), Image.Resampling.LANCZOS)
     icon_256.save(os.path.join(tauri_dir, "128x128@2x.png"), "PNG")
@@ -475,12 +475,9 @@ def run_pipeline():
     # 6-tier PWA PNG Suite
     pwa_sizes = [16, 32, 64, 128, 256, 512]
     for sz in pwa_sizes:
+        pwa_icon = master.resize((sz, sz), Image.Resampling.LANCZOS)
         out_path = os.path.join(pwa_png_dir, f"skyc-app-icon-{sz}.png")
-        if sz == 512:
-            shutil.copy2(SOURCE_ICON_PATH, out_path)
-        else:
-            pwa_icon = master.resize((sz, sz), Image.Resampling.LANCZOS)
-            pwa_icon.save(out_path, "PNG")
+        pwa_icon.save(out_path, "PNG")
         print(f"  [+] {out_path} ({sz}x{sz})")
 
     # Favicon PNG (256x256)
