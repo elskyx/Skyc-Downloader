@@ -927,7 +927,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!release || !release.tag_name) return;
 
       const latestTag = release.tag_name.replace(/^v/, "").trim();
-      const currentVersion = "1.8.67";
+      const currentVersion = "1.8.68";
 
       // If newer release or assets exist, update download links dynamically
       const assets = Array.isArray(release.assets) ? release.assets : [];

@@ -1,6 +1,6 @@
 """
 Tier 2: Version Consistency Test Suite
-Verifies that all 13 critical project declaration files specify 1.8.67 / v1.8.67:
+Verifies that all 13 critical project declaration files specify 1.8.68 / v1.8.68:
 1. package.json
 2. cli/package.json
 3. cli/index.js
@@ -23,11 +23,11 @@ import unittest
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TARGET_VERSION = "1.8.67"
-TARGET_TAG = "v1.8.67"
+TARGET_VERSION = "1.8.68"
+TARGET_TAG = "v1.8.68"
 
 class TestTier2Versions(unittest.TestCase):
-    """Verifies that every project component declares target version 1.8.67 / v1.8.67."""
+    """Verifies that every project component declares target version 1.8.68 / v1.8.68."""
 
     def test_01_root_package_json(self):
         """Verifies root package.json specifies version 1.7.67."""

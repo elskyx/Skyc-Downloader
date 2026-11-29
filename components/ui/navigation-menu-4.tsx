@@ -47,7 +47,7 @@ const navigationLinks = [
     submenu: true,
     type: "simple",
     items: [
-      { href: "#downloads", label: "Android APK (v1.8.67)" },
+      { href: "#downloads", label: "Android APK (v1.8.68)" },
       { href: "#downloads", label: "Windows Desktop (x64)" },
       { href: "#downloads", label: "Terminal CLI (@elskyx/skyc)" },
       { href: "#platforms", label: "16+ Supported Platforms" },
@@ -160,7 +160,7 @@ export default function NavigationMenu4() {
             <a href="/" aria-label="Skyc Homepage" className="flex items-center gap-2 text-primary font-bold tracking-tight text-lg hover:opacity-90 transition-opacity">
               <img src="/logo.svg" alt="Skyc Logo" className="w-7 h-7" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
               <span>Skyc</span>
-              <span className="text-xs bg-muted px-1.5 py-0.5 rounded-full font-mono font-medium text-muted-foreground">v1.8.67</span>
+              <span className="text-xs bg-muted px-1.5 py-0.5 rounded-full font-mono font-medium text-muted-foreground">v1.8.68</span>
             </a>
 
             {/* Navigation menu */}

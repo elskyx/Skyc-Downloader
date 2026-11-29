@@ -80,7 +80,7 @@ class TestTier4CrossPlatformParity(unittest.TestCase):
                          f"About-Skyc/logo.svg mismatch with landing/logo.svg")
 
     def test_05_about_skyc_repo_version_parity(self):
-        """Verifies About-Skyc external repository index.html and script.js reflect v1.8.67."""
+        """Verifies About-Skyc external repository index.html and script.js reflect v1.8.68."""
         if not ABOUT_SKYC_DIR.exists():
             self.skipTest(f"External About-Skyc repository not found at {ABOUT_SKYC_DIR}")
 
@@ -89,11 +89,11 @@ class TestTier4CrossPlatformParity(unittest.TestCase):
 
         if about_html.exists():
             content = about_html.read_text(encoding="utf-8")
-            self.assertIn("1.8.67", content, "About-Skyc/index.html does not contain target version '1.8.67'")
+            self.assertIn("1.8.68", content, "About-Skyc/index.html does not contain target version '1.8.68'")
 
         if about_js.exists():
             content = about_js.read_text(encoding="utf-8")
-            self.assertIn("1.8.67", content, "About-Skyc/script.js does not contain target version '1.8.67'")
+            self.assertIn("1.8.68", content, "About-Skyc/script.js does not contain target version '1.8.68'")
 
     def test_06_android_capacitor_public_assets_sync(self):
         """Verifies android/app/src/main/assets/public/ mirrors public/ after npm run android:sync."""

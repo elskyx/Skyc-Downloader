@@ -8,8 +8,8 @@ android {
         applicationId "com.skyc.downloader"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "1.8.67"
+        versionCode 7
+        versionName "1.8.68"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 

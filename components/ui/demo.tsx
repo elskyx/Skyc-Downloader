@@ -10,7 +10,7 @@ export default function Demo() {
       <NavigationMenu4 />
       <SculptureHero
         brand="Skyc®"
-        eyebrow="Zero-Cloud Media Engine — v1.8.67"
+        eyebrow="Zero-Cloud Media Engine — v1.8.68"
         headline={"Save anything,\nfrom anywhere."}
         headlineAccent="from anywhere."
         body="Universal, zero-cloud media downloader for Android, Windows Desktop & CLI. 16+ platforms, pristine multi-stream extraction, zero tracking."
