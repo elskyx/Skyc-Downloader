@@ -41,12 +41,24 @@ async function build() {
 
     // Built-in compiler: bundles all platform modules into single IIFE
     const platformsDir = path.join(rootDir, "src-scrapers", "platforms");
+    const libDir = path.join(rootDir, "src-scrapers", "lib");
     const platformFiles = fs.readdirSync(platformsDir).filter((f) => f.endsWith(".js"));
+    const libFiles = fs.existsSync(libDir) ? fs.readdirSync(libDir).filter((f) => f.endsWith(".js")) : [];
 
     let combinedModules = `
 var __SkycScraperEngine = (function() {
   "use strict";
 `;
+
+    // Include shared helpers first so platform modules can call them
+    for (const file of libFiles) {
+      let content = fs.readFileSync(path.join(libDir, file), "utf-8");
+      content = content.replace(/import\s+[^;]+;/g, "");
+      content = content.replace(/export\s+async\s+function\s+/g, "async function ");
+      content = content.replace(/export\s+function\s+/g, "function ");
+      content = content.replace(/export\s+const\s+/g, "const ");
+      combinedModules += `\n  // Lib: ${file}\n${content}\n`;
+    }
 
     // Include platform functions
     for (const file of platformFiles) {

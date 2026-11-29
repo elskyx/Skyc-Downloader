@@ -358,6 +358,7 @@ export function showStickyBanner(info = activeUpdateInfo) {
 
   bannerText.innerHTML = `<strong>Update available!</strong> ${info.title}`;
   banner.style.display = "flex";
+  document.body.classList.add("has-update-banner");
 }
 
 /**
@@ -366,6 +367,7 @@ export function showStickyBanner(info = activeUpdateInfo) {
 export function hideStickyBanner() {
   const banner = document.getElementById("updateStickyBanner");
   if (banner) banner.style.display = "none";
+  document.body.classList.remove("has-update-banner");
 }
 
 /**

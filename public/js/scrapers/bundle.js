@@ -50,187 +50,405 @@ var __SkycScraperEngine = (() => {
     return "generic";
   }
 
-  // src-scrapers/platforms/tiktok.js
-  async function scrapeTikTok(url, fetchClient) {
+  // src-scrapers/lib/tokenHost.js
+  var ENTRY = {
+    instagram: { page: "https://fastdl.to/en", origin: "https://fastdl.to", vt: "reel" },
+    tiktok: { page: "https://tikfast.app/en", origin: "https://tikfast.app", vt: "tt" }
+  };
+  var tokenCache = /* @__PURE__ */ new Map();
+  function decodeEntities(s) {
+    return String(s || "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+  }
+  function jwtTarget(url) {
+    const m = String(url).match(/token=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/);
+    if (!m) return "";
     try {
-      const res = await fetchClient({
+      const payload = m[1].split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const json = JSON.parse(
+        typeof atob === "function" ? atob(payload) : Buffer.from(payload, "base64").toString("utf-8")
+      );
+      return String(json.url || json.filename || "");
+    } catch (_) {
+      return "";
+    }
+  }
+  function isImageLink(href, label) {
+    const text = String(label || "").toLowerCase();
+    if (text.includes("thumbnail") || text.includes("photo") || text.includes("image")) return true;
+    if (text.includes("video") || text.includes("mp4") || text.includes("mp3") || text.includes("audio")) return false;
+    const target = jwtTarget(href) || href;
+    return /\.(jpe?g|png|webp|gif)(\?|$)/i.test(target);
+  }
+  function isAudioLink(href, label) {
+    const text = String(label || "").toLowerCase();
+    if (text.includes("mp3") || text.includes("audio") || text.includes("music")) return true;
+    const target = jwtTarget(href) || href;
+    return /\.(mp3|m4a|aac|ogg)(\?|$)/i.test(target);
+  }
+  async function getTokens(fetchClient, kind) {
+    const cfg = ENTRY[kind];
+    const cached = tokenCache.get(kind);
+    if (cached && Date.now() - cached.at < 8 * 60 * 1e3) return cached;
+    const res = await fetchClient(
+      {
+        url: cfg.page,
+        method: "GET",
+        headers: { Accept: "text/html,application/xhtml+xml" },
+        expectHtml: true,
+        rawText: true
+      },
+      kind === "tiktok" ? "TikFast" : "FastDL"
+    );
+    const html = typeof res === "string" ? res : res?.data || "";
+    const exp = (html.match(/k_exp\s*=\s*["']([^"']+)["']/) || [])[1];
+    const token = (html.match(/k_token\s*=\s*["']([^"']+)["']/) || [])[1];
+    if (!exp || !token) throw new Error(`${cfg.origin} did not hand out a request token.`);
+    const tokens = { exp, token, at: Date.now() };
+    tokenCache.set(kind, tokens);
+    return tokens;
+  }
+  async function searchTokenHost(fetchClient, kind, url) {
+    const cfg = ENTRY[kind];
+    const { exp, token } = await getTokens(fetchClient, kind);
+    const serverName = kind === "tiktok" ? "TikFast" : "FastDL";
+    const body = new URLSearchParams({
+      q: url,
+      vt: cfg.vt,
+      t: "media",
+      lang: "en",
+      v: "v2",
+      k_exp: exp,
+      k_token: token
+    }).toString();
+    const res = await fetchClient(
+      {
+        url: `${cfg.origin}/api/ajaxSearch`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "X-Requested-With": "XMLHttpRequest",
+          Origin: cfg.origin,
+          Referer: `${cfg.origin}/en`
+        },
+        data: body
+      },
+      serverName
+    );
+    const payload = typeof res === "string" ? { data: res } : res || {};
+    const html = typeof payload.data === "string" ? payload.data : "";
+    if (!html || html.includes("Please paste a valid link")) {
+      throw new Error(`${serverName} could not read that link.`);
+    }
+    if (/belongs to TikTok/i.test(html)) {
+      throw new Error("That link is a TikTok URL, not Instagram.");
+    }
+    if (payload.status && payload.status !== "ok") {
+      throw new Error(payload.mess ? decodeEntities(payload.mess).replace(/<[^>]+>/g, "") : `${serverName} rejected the request.`);
+    }
+    const titleRaw = (html.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i) || [])[1] || "";
+    const title = decodeEntities(titleRaw.replace(/<[^>]+>/g, "")).trim().slice(0, 90);
+    const thumb = decodeEntities(
+      (html.match(/<img[^>]+(?:data-src|src)="([^"]+)"/i) || [])[1] || ""
+    );
+    const seen = /* @__PURE__ */ new Set();
+    const formats = [];
+    const photos = [];
+    const anchors = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)];
+    for (const [, hrefRaw, innerRaw] of anchors) {
+      const href = decodeEntities(hrefRaw);
+      if (!/^https?:/i.test(href)) continue;
+      if (/scloudsave|soundloadmate|play\.google|facebook\.com|tiktok\.com|instagram\.com/i.test(href)) continue;
+      const label = decodeEntities(innerRaw.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+      if (seen.has(href)) continue;
+      seen.add(href);
+      if (isImageLink(href, label)) {
+        photos.push({
+          id: `photo_${photos.length + 1}`,
+          label: label || `Photo ${photos.length + 1}`,
+          url: href,
+          ext: "jpg",
+          type: "photo"
+        });
+        continue;
+      }
+      const audio = isAudioLink(href, label);
+      formats.push({
+        id: `${audio ? "audio" : "video"}_${formats.length + 1}`,
+        label: label || (audio ? "Audio" : "Video"),
+        quality: audio ? "Audio 128kbps" : /hd/i.test(label) ? "HD 1080p" : "Standard",
+        type: audio ? "audio" : "video",
+        ext: audio ? "mp3" : "mp4",
+        url: href
+      });
+    }
+    if (!formats.length && !photos.length) throw new Error(`${serverName} returned no downloadable media.`);
+    return {
+      platform: kind,
+      title: title || (kind === "tiktok" ? "TikTok Media" : "Instagram Media"),
+      author: kind === "instagram" ? "Instagram Creator" : "TikTok User",
+      thumbnail: thumb || photos[0]?.url || "",
+      duration: 0,
+      formats,
+      photos,
+      hasPdfOption: photos.length > 1
+    };
+  }
+
+  // src-scrapers/lib/retry.js
+  var RETRYABLE = /(429|too many requests|rate limit|503|502|timed out|ECONNRESET|fetch failed)/i;
+  function isRetryableError(err) {
+    const text = `${err?.message || err || ""} ${err?.status || ""} ${err?.statusCode || ""}`;
+    return RETRYABLE.test(text);
+  }
+  var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function withRetry(fn, { attempts = 3, baseDelay = 700, label = "request" } = {}) {
+    let lastErr;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        return await fn(i);
+      } catch (err) {
+        lastErr = err;
+        if (i === attempts - 1 || !isRetryableError(err)) throw err;
+        const wait = baseDelay * 2 ** i + Math.floor(Math.random() * 250);
+        console.warn(`[Skyc Retry] ${label} failed (${err?.message || err}); retrying in ${wait}ms`);
+        await sleep(wait);
+      }
+    }
+    throw lastErr;
+  }
+  async function firstSuccess(resolvers, label = "extraction") {
+    const errors = [];
+    for (const [name, run] of resolvers) {
+      try {
+        const out = await withRetry(run, { attempts: isRetryableError(errors.at(-1)) ? 3 : 3, label: `${label}/${name}` });
+        if (out) return out;
+        errors.push(`${name}: empty result`);
+      } catch (err) {
+        errors.push(`${name}: ${err?.message || err}`);
+        console.warn(`[Skyc Scraper] ${label} server "${name}" failed:`, err?.message || err);
+      }
+    }
+    throw new Error(`${label} failed on every server. ${errors.join(" | ")}`);
+  }
+
+  // src-scrapers/platforms/tiktok.js
+  var CHROME_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+  var absolute = (base, p) => !p ? "" : p.startsWith("http") ? p : `${base}${p}`;
+  async function viaTikFast(url, fetchClient) {
+    const data = await searchTokenHost(fetchClient, "tiktok", url);
+    if (data.formats.length || data.photos.length) return data;
+    throw new Error("TikFast returned an empty media list.");
+  }
+  async function viaTikWM(url, fetchClient) {
+    const res = await fetchClient(
+      {
         method: "POST",
         url: "https://www.tikwm.com/api/",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          Referer: "https://www.tikwm.com/"
+          "User-Agent": CHROME_UA,
+          Referer: "https://www.tikwm.com/",
+          Origin: "https://www.tikwm.com"
         },
         data: { url, count: 12, cursor: 0, web: 1, hd: 1 }
-      }, "TikWM");
-      if (res?.data) {
-        const d = res.data;
-        const formats = [];
-        if (d.hdplay || d.play) {
-          formats.push({
-            id: "hd_nowm",
-            label: "HD Video (No Watermark)",
-            quality: "1080p / 720p",
-            type: "video",
-            ext: "mp4",
-            url: d.hdplay ? d.hdplay.startsWith("http") ? d.hdplay : `https://www.tikwm.com${d.hdplay}` : d.play
-          });
-        }
-        if (d.music) {
-          formats.push({
-            id: "audio_mp3",
-            label: "Original Audio (MP3)",
-            quality: "Audio 128kbps",
-            type: "audio",
-            ext: "mp3",
-            url: d.music.startsWith("http") ? d.music : `https://www.tikwm.com${d.music}`
-          });
-        }
-        let photos = [];
-        if (d.images && Array.isArray(d.images) && d.images.length > 0) {
-          photos = d.images.map((imgUrl, idx) => ({
-            id: `photo_${idx + 1}`,
-            label: `Photo ${idx + 1}`,
-            url: imgUrl,
-            ext: "jpg",
-            type: "photo"
-          }));
-        }
-        return {
-          platform: "tiktok",
-          title: d.title || "TikTok Media",
-          author: d.author?.nickname || d.author?.unique_id || "TikTok User",
-          authorAvatar: d.author?.avatar || "",
-          thumbnail: d.cover || photos[0]?.url || "",
-          duration: d.duration || 0,
-          formats,
-          photos,
-          hasPdfOption: photos.length > 1
-        };
-      }
-    } catch (err) {
-      console.warn("[Skyc Scraper] TikWM failed, trying fallback:", err);
-    }
-    const res2 = await fetchClient({
-      method: "POST",
-      url: "https://ssstik.io/abc?url=dl",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        Referer: "https://ssstik.io/en"
       },
-      data: { id: url, locale: "en", tt: "bXNj" }
-    }, "Ssstik");
-    const html = typeof res2 === "string" ? res2 : JSON.stringify(res2);
-    const match = html.match(/href="(https:\/\/[^"]*tikcdn[^"]*)"/i);
-    if (match) {
-      return {
-        platform: "tiktok",
-        title: "TikTok Video",
-        author: "TikTok User",
-        thumbnail: "",
-        duration: 0,
-        formats: [
-          {
-            id: "nowm",
-            label: "Video (No Watermark)",
-            quality: "Standard HD",
-            type: "video",
-            ext: "mp4",
-            url: match[1]
-          }
-        ],
-        photos: [],
-        hasPdfOption: false
-      };
+      "TikWM"
+    );
+    const d = res?.data;
+    if (!d || res?.code !== 0) throw new Error(res?.msg || "TikWM rejected the link.");
+    const base = "https://www.tikwm.com";
+    const formats = [];
+    const hd = absolute(base, d.hdplay);
+    const sd = absolute(base, d.play);
+    if (hd) {
+      formats.push({ id: "hd_nowm", label: "HD Video (No Watermark)", quality: "1080p", type: "video", ext: "mp4", url: hd });
     }
-    throw new Error("TikTok media could not be extracted.");
+    if (sd && sd !== hd) {
+      formats.push({ id: "sd_nowm", label: "Video (No Watermark)", quality: "720p", type: "video", ext: "mp4", url: sd });
+    }
+    const music = absolute(base, d.music);
+    if (music) {
+      formats.push({ id: "audio_mp3", label: "Original Audio (MP3)", quality: "Audio 128kbps", type: "audio", ext: "mp3", url: music });
+    }
+    const photos = Array.isArray(d.images) ? d.images.map((u, i) => ({ id: `photo_${i + 1}`, label: `Photo ${i + 1}`, url: u, ext: "jpg", type: "photo" })) : [];
+    if (!formats.length && !photos.length) throw new Error("TikWM returned no media.");
+    return {
+      platform: "tiktok",
+      title: d.title || "TikTok Media",
+      author: d.author?.nickname || d.author?.unique_id || "TikTok User",
+      authorAvatar: d.author?.avatar || "",
+      thumbnail: absolute(base, d.cover) || photos[0]?.url || "",
+      duration: d.duration || 0,
+      formats,
+      photos,
+      hasPdfOption: photos.length > 1
+    };
+  }
+  async function viaSsstik(url, fetchClient) {
+    const res = await fetchClient(
+      {
+        method: "POST",
+        url: "https://ssstik.io/abc?url=dl",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "User-Agent": CHROME_UA,
+          Referer: "https://ssstik.io/en",
+          Origin: "https://ssstik.io"
+        },
+        data: { id: url, locale: "en", tt: "bXNj" },
+        expectHtml: true,
+        rawText: true
+      },
+      "Ssstik"
+    );
+    const html = typeof res === "string" ? res : "";
+    const links = [...html.matchAll(/href="(https:\/\/[^"]*(?:tikcdn|snapcdn)[^"]*)"/gi)].map((m) => m[1].replace(/&amp;/g, "&"));
+    if (!links.length) throw new Error("Ssstik returned no download links.");
+    const formats = links.map((u, i) => ({
+      id: `ssstik_${i + 1}`,
+      label: i === 0 ? "Video (No Watermark)" : `Video ${i + 1}`,
+      quality: "HD",
+      type: "video",
+      ext: "mp4",
+      url: u
+    }));
+    return {
+      platform: "tiktok",
+      title: "TikTok Video",
+      author: "TikTok User",
+      thumbnail: "",
+      duration: 0,
+      formats,
+      photos: [],
+      hasPdfOption: false
+    };
+  }
+  async function scrapeTikTok(url, fetchClient) {
+    return firstSuccess(
+      [
+        ["tikfast", () => viaTikFast(url, fetchClient)],
+        ["tikwm", () => viaTikWM(url, fetchClient)],
+        ["ssstik", () => viaSsstik(url, fetchClient)]
+      ],
+      "TikTok"
+    );
   }
 
   // src-scrapers/platforms/instagram.js
-  async function scrapeInstagram(url, fetchClient) {
-    try {
-      const res = await fetchClient({
-        method: "POST",
-        url: "https://snapinsta.app/action2.php",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Referer: "https://snapinsta.app/"
-        },
-        data: { url, action: "post" }
-      }, "SnapInsta");
-      const html = typeof res === "string" ? res : res?.data || JSON.stringify(res);
-      const formats = [];
-      const photos = [];
-      const videoMatches = [...html.matchAll(/href="([^"]*(?:snapinsta\.app\/get\.php|\.mp4)[^"]*)"/gi)];
-      for (const vm of videoMatches) {
-        formats.push({
-          id: `video_${formats.length + 1}`,
-          label: `Instagram Video ${formats.length + 1}`,
-          quality: "HD 1080p",
-          type: "video",
-          ext: "mp4",
-          url: vm[1]
-        });
-      }
-      const imgMatches = [...html.matchAll(/<img[^>]+src="([^">]+\.(?:jpg|jpeg|webp|png)[^">]*)"/gi)];
-      for (const im of imgMatches) {
-        if (!im[1].includes("logo") && !im[1].includes("icon")) {
-          photos.push({
-            id: `photo_${photos.length + 1}`,
-            label: `Photo ${photos.length + 1}`,
-            url: im[1],
-            ext: "jpg",
-            type: "photo"
-          });
-        }
-      }
-      if (formats.length > 0 || photos.length > 0) {
-        return {
-          platform: "instagram",
-          title: "Instagram Post",
-          author: "Instagram Creator",
-          thumbnail: photos[0]?.url || "",
-          duration: 0,
-          formats,
-          photos,
-          hasPdfOption: photos.length > 1
-        };
-      }
-    } catch (err) {
-      console.warn("[Skyc Scraper] SnapInsta failed, trying fallback:", err);
-    }
-    const res2 = await fetchClient({
-      method: "POST",
-      url: "https://fastdl.app/c/",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Referer: "https://fastdl.app/"
+  var UA_MOBILE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+  function shortcodeOf(url) {
+    const m = String(url).match(/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+    return m ? m[1] : "";
+  }
+  function decodeEntities2(s) {
+    return String(s || "").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+  }
+  async function viaFastDl(url, fetchClient) {
+    const data = await searchTokenHost(fetchClient, "instagram", url);
+    if (data.formats.length || data.photos.length) return data;
+    throw new Error("FastDL returned an empty media list.");
+  }
+  async function viaEmbed(url, fetchClient) {
+    const code = shortcodeOf(url);
+    if (!code) throw new Error("Not an Instagram post URL.");
+    const res = await fetchClient(
+      {
+        url: `https://www.instagram.com/p/${code}/embed/captioned/`,
+        method: "GET",
+        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": UA_MOBILE },
+        expectHtml: true,
+        rawText: true
       },
-      data: { url, lang_code: "en" }
-    }, "FastDL");
-    const html2 = typeof res2 === "string" ? res2 : JSON.stringify(res2);
-    const match = html2.match(/href="([^"]*(?:download|fastdl\.app)[^"]*)"/i);
-    if (match) {
-      return {
-        platform: "instagram",
-        title: "Instagram Media",
-        author: "Instagram Creator",
-        thumbnail: "",
-        duration: 0,
-        formats: [
-          {
-            id: "ig_hd",
-            label: "Instagram HD Media",
-            quality: "High Definition",
-            type: "video",
-            ext: "mp4",
-            url: match[1]
-          }
-        ],
-        photos: [],
-        hasPdfOption: false
-      };
+      "Instagram Embed"
+    );
+    const html = typeof res === "string" ? res : res?.data || "";
+    if (!html || html.length < 2e3) throw new Error("Instagram embed page came back empty.");
+    const stripped = decodeEntities2(html.replace(/\\\//g, "/"));
+    const caption = decodeEntities2(
+      (stripped.match(/"(?:edge_media_to_caption|accessibility_caption)"[\s\S]{0,400}?"text":"([\s\S]*?)"/) || [])[1] || ""
+    ).replace(/\\n/g, " ").trim();
+    const images = [];
+    for (const m of stripped.matchAll(/https:\/\/[a-z0-9.-]*cdninstagram\.com\/v\/[^"'\s\\]+\.(?:jpg|jpeg|webp)/gi)) {
+      const u = m[0].replace(/&amp;/g, "&");
+      if (images.includes(u)) continue;
+      if (/s150x150|s240x240|s320x320/.test(u)) continue;
+      images.push(u);
     }
-    throw new Error("Instagram media could not be extracted.");
+    const videos = [];
+    for (const m of stripped.matchAll(/https:\/\/[a-z0-9.-]*(?:cdninstagram|fbcdn)\.(?:com|net)\/v\/[^"'\s\\]+\.mp4[^"'\s\\]*/gi)) {
+      const u = m[0].replace(/&amp;/g, "&");
+      if (!videos.includes(u)) videos.push(u);
+    }
+    if (!images.length && !videos.length) throw new Error("No media found in the Instagram embed page.");
+    const formats = videos.map((u, i) => ({
+      id: `ig_video_${i + 1}`,
+      label: `Instagram Video ${i + 1}`,
+      quality: "HD",
+      type: "video",
+      ext: "mp4",
+      url: u
+    }));
+    const photos = images.map((u, i) => ({
+      id: `ig_photo_${i + 1}`,
+      label: `Photo ${i + 1}`,
+      url: u,
+      ext: "jpg",
+      type: "photo"
+    }));
+    return {
+      platform: "instagram",
+      title: caption.slice(0, 90) || "Instagram Media",
+      author: "Instagram Creator",
+      thumbnail: photos[0]?.url || "",
+      duration: 0,
+      formats,
+      photos,
+      hasPdfOption: photos.length > 1
+    };
+  }
+  async function viaOEmbed(url, fetchClient) {
+    const res = await fetchClient(
+      {
+        url: `https://www.instagram.com/api/v1/oembed/?url=${encodeURIComponent(url)}`,
+        method: "GET",
+        headers: { "x-ig-app-id": "936619743392459" }
+      },
+      "Instagram oEmbed"
+    );
+    const data = typeof res === "string" ? JSON.parse(res) : res;
+    if (!data?.thumbnail_url) throw new Error("oEmbed gave no thumbnail.");
+    return {
+      platform: "instagram",
+      title: String(data.title || "Instagram Media").slice(0, 90),
+      author: data.author_name ? `@${data.author_name}` : "Instagram Creator",
+      thumbnail: data.thumbnail_url,
+      duration: 0,
+      formats: [
+        {
+          id: "ig_preview",
+          label: "Preview Image (post media blocked)",
+          quality: "Preview",
+          type: "photo",
+          ext: "jpg",
+          url: data.thumbnail_url
+        }
+      ],
+      photos: [
+        { id: "ig_photo_1", label: "Preview Image", url: data.thumbnail_url, ext: "jpg", type: "photo" }
+      ],
+      hasPdfOption: false,
+      partial: true
+    };
+  }
+  async function scrapeInstagram(url, fetchClient) {
+    return firstSuccess(
+      [
+        ["fastdl", () => viaFastDl(url, fetchClient)],
+        ["embed", () => viaEmbed(url, fetchClient)],
+        ["oembed", () => viaOEmbed(url, fetchClient)]
+      ],
+      "Instagram"
+    );
   }
 
   // src-scrapers/platforms/youtube.js
