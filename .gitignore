@@ -14,6 +14,10 @@ bin/
 *.zip
 *.tar.gz
 
+# Ship release artifacts in-repo (small, well under GitHub's 100MB cap)
+!Skyc-v1.0.0.apk
+!Skyc_1.1.5_x64-setup.exe
+
 # Android
 android/.gradle/
 android/app/build/
