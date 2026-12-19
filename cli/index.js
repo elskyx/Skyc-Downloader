@@ -17,7 +17,7 @@ import {
   DEFAULT_DOWNLOAD_DIR,
 } from "./engine.js";
 
-const CLI_VERSION = "1.8.68";
+const CLI_VERSION = "1.8.92";
 
 // Dynamic clack and picocolors with graceful fallback
 let p = null;

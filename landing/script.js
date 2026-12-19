@@ -922,12 +922,22 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!release || !release.tag_name) return;
 
       const latestTag = release.tag_name.replace(/^v/, "").trim();
-      const currentVersion = "1.8.68";
+      const currentVersion = "1.8.92";
 
-      // If newer release or assets exist, update download links dynamically
+      const isGreater = (latest, current) => {
+        const l = latest.split(".").map(Number);
+        const c = current.split(".").map(Number);
+        for (let i = 0; i < Math.max(l.length, c.length); i++) {
+          if ((l[i] || 0) > (c[i] || 0)) return true;
+          if ((l[i] || 0) < (c[i] || 0)) return false;
+        }
+        return false;
+      };
+
+      if (isGreater(currentVersion, latestTag)) return;
       const assets = Array.isArray(release.assets) ? release.assets : [];
-      const apkAsset = assets.find((a) => a.name && a.name.toLowerCase().endsWith(".apk"));
-      const exeAsset = assets.find((a) => a.name && (a.name.toLowerCase().endsWith(".exe") || a.name.toLowerCase().endsWith(".msi")));
+      const apkAsset = assets.find(a => a.name === `Skyc-v${latestTag}.apk`);
+      const exeAsset = assets.find(a => a.name === `Skyc_${latestTag}_x64-setup.exe`);
 
       if (apkAsset && apkAsset.browser_download_url) {
         document.querySelectorAll('a[href*=".apk"]').forEach((link) => {
@@ -940,16 +950,6 @@ document.addEventListener('DOMContentLoaded', () => {
           link.href = exeAsset.browser_download_url;
         });
       }
-
-      const isGreater = (latest, current) => {
-        const l = latest.split(".").map(Number);
-        const c = current.split(".").map(Number);
-        for (let i = 0; i < Math.max(l.length, c.length); i++) {
-          if ((l[i] || 0) > (c[i] || 0)) return true;
-          if ((l[i] || 0) < (c[i] || 0)) return false;
-        }
-        return false;
-      };
 
       if (isGreater(latestTag, currentVersion)) {
         // Update version pills and tags

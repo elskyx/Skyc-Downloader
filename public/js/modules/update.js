@@ -8,8 +8,8 @@ import { showToast, triggerHaptic, formatRelativeTime } from "../utils/index.js"
 import { activeScraperVersion } from "../scrapers/index.js";
 import { checkOtaScraperUpdate } from "./updateScrapers.js";
 
-export const APP_CURRENT_VERSION = "1.8.68";
-export const APP_BUILD_COMMIT = "8bc6598";
+export const APP_CURRENT_VERSION = "1.8.92";
+export const APP_BUILD_COMMIT = document.documentElement.dataset.build || "";
 export const GITHUB_REPO = "elskyx/Skyc-Downloader";
 export const GITHUB_RELEASES_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest";
 export const GITHUB_COMMITS_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/commits/main";
@@ -23,6 +23,12 @@ let activeUpdateInfo = null;
 export function initUpdateSystem() {
   bindUpdateModalEvents();
   bindStickyBannerEvents();
+
+  const noticeKey = "skyc_last_version_notice";
+  if (localStorage.getItem(noticeKey) !== APP_CURRENT_VERSION) {
+    showToast(`Skyc v${APP_CURRENT_VERSION} · Local playback, safer downloads and verified scraper updates.`, "info");
+    localStorage.setItem(noticeKey, APP_CURRENT_VERSION);
+  }
 
   // Restore cached update info if available
   try {
@@ -88,14 +94,16 @@ export async function checkForAppUpdates({ manual = false } = {}) {
       console.warn("[Skyc Update] Failed to query releases API:", e);
     }
 
-    // Check if new version release exists
+    if (!releaseData?.tag_name) throw new Error("Could not verify the latest release");
     if (releaseData && releaseData.tag_name) {
       const latestTag = releaseData.tag_name.replace(/^v/, "").trim();
       if (isVersionGreater(latestTag, APP_CURRENT_VERSION)) {
-        // Find APK / EXE asset if present
         const assets = Array.isArray(releaseData.assets) ? releaseData.assets : [];
-        const apkAsset = assets.find((a) => a.name && a.name.toLowerCase().endsWith(".apk"));
-        const exeAsset = assets.find((a) => a.name && (a.name.toLowerCase().endsWith(".exe") || a.name.toLowerCase().endsWith(".msi")));
+        const android = !!window.SkycNativeHttp || /Android/i.test(navigator.userAgent);
+        const windows = !!window.__TAURI__ || /Windows/i.test(navigator.userAgent);
+        const arch = /Win64|x64|WOW64/i.test(navigator.userAgent) ? "x64" : "x86";
+        const installer = android ? `Skyc-v${latestTag}.apk` : windows ? `Skyc_${latestTag}_${arch}-setup.exe` : null;
+        const asset = assets.find(a => a.name === installer && a.browser_download_url);
 
         const update = {
           type: "version",
@@ -106,8 +114,8 @@ export async function checkForAppUpdates({ manual = false } = {}) {
           changelog: cleanChangelog(releaseData.body) || `Versi baru v${latestTag} telah dirilis dengan pembaruan stabilitas dan fitur terbaru.`,
           publishedAt: releaseData.published_at || new Date().toISOString(),
           releaseUrl: releaseData.html_url || `https://github.com/${GITHUB_REPO}/releases`,
-          downloadUrl: apkAsset ? apkAsset.browser_download_url : (exeAsset ? exeAsset.browser_download_url : releaseData.html_url),
-          downloadLabel: apkAsset ? `Download APK (v${latestTag})` : (exeAsset ? `Download EXE (v${latestTag})` : "Download Update"),
+          downloadUrl: asset?.browser_download_url || releaseData.html_url,
+          downloadLabel: asset ? `Download ${android ? "APK" : "EXE"} (v${latestTag})` : "View release",
           uniqueId: `release_${latestTag}`,
         };
 
@@ -118,7 +126,7 @@ export async function checkForAppUpdates({ manual = false } = {}) {
 
     // 2. Fetch latest repo commit on main if enabled
     let commitData = null;
-    if (notifyRepo) {
+    if (notifyRepo && APP_BUILD_COMMIT) {
       try {
         const comRes = await fetch(GITHUB_COMMITS_API, {
           headers: { Accept: "application/vnd.github.v3+json" },
@@ -279,8 +287,8 @@ function handleNoUpdate(manual) {
  * Displays the rich Update Notification Modal
  */
 export function showUpdateModal(info = activeUpdateInfo) {
-  if (info) activeUpdateInfo = info;
-  if (!activeUpdateInfo) return;
+  if (!info) return;
+  activeUpdateInfo = info;
   info = activeUpdateInfo;
 
   const modal = document.getElementById("updateModal");
@@ -355,8 +363,8 @@ export function closeUpdateModal(dismissForSession = false) {
  * Displays the top floating sticky banner
  */
 export function showStickyBanner(info = activeUpdateInfo) {
-  if (info) activeUpdateInfo = info;
-  if (!activeUpdateInfo) return;
+  if (!info) return;
+  activeUpdateInfo = info;
   info = activeUpdateInfo;
 
   const banner = document.getElementById("updateStickyBanner");
@@ -465,7 +473,7 @@ export function updateSettingsViewStatus(info = activeUpdateInfo) {
   const badgeWrap = document.getElementById("settingsUpdateBadge");
   const timeEl = document.getElementById("settingsLastCheckedTime");
 
-  if (versionDesc) {
+  if (versionDesc && APP_BUILD_COMMIT) {
     versionDesc.textContent = `v${APP_CURRENT_VERSION} (Build ${APP_BUILD_COMMIT})`;
   }
 
@@ -554,7 +562,7 @@ function cleanChangelog(raw) {
 }
 
 /**
- * Compares two semantic version strings (e.g. 1.8.68 > 1.8.68)
+ * Compares two semantic version strings (e.g. 1.8.92 > 1.8.92)
  */
 export function isVersionGreater(latest, current) {
   if (!latest || !current) return false;

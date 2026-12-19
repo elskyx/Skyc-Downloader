@@ -32,16 +32,16 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Install dependencies & compile scrapers
+      - name: Install dependencies and stamp build
         run: |
           npm install
-          npm run build:scrapers
+          node scripts/stamp-build.mjs
           npx cap sync android
 
       - name: Build Android APK
         run: |
           cd android
-          gradle assembleDebug --no-daemon
+          bash gradlew :app:assembleDebug --no-daemon
 
       - name: Prepare APK for Release
         run: |
@@ -50,9 +50,11 @@ jobs:
       - name: Upload APK to Release
         uses: softprops/action-gh-release@v2
         with:
+          name: Skyc ${{ github.ref_name }}
+          body_path: RELEASE-NOTES.md
+          fail_on_unmatched_files: true
           files: |
             Skyc-${{ github.ref_name }}.apk
-            android/app/build/outputs/apk/debug/app-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -84,27 +86,31 @@ jobs:
       - name: Install dependencies & build Windows installer
         run: |
           npm install
-          npm run build:scrapers
+          node scripts/stamp-build.mjs
           npx tauri build --target ${{ matrix.target }}
 
       - name: Prepare Windows Installers
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}".TrimStart('v')
+          New-Item -ItemType Directory -Force release-files | Out-Null
           $nsis = Get-ChildItem -Path "src-tauri/target/${{ matrix.target }}" -Recurse -Filter "*setup.exe" | Select-Object -First 1
           if ($nsis) {
-            Copy-Item $nsis.FullName "Skyc_${tag}_${{ matrix.arch }}-setup.exe"
+            Copy-Item $nsis.FullName "release-files/Skyc_${tag}_${{ matrix.arch }}-setup.exe"
           }
           $msi = Get-ChildItem -Path "src-tauri/target/${{ matrix.target }}" -Recurse -Filter "*.msi" | Select-Object -First 1
           if ($msi) {
-            Copy-Item $msi.FullName "Skyc_${tag}_${{ matrix.arch }}.msi"
+            Copy-Item $msi.FullName "release-files/Skyc_${tag}_${{ matrix.arch }}.msi"
           }
 
       - name: Upload Windows Installers to Release
         uses: softprops/action-gh-release@v2
         with:
+          name: Skyc ${{ github.ref_name }}
+          body_path: RELEASE-NOTES.md
+          fail_on_unmatched_files: true
           files: |
-            Skyc_*_${{ matrix.arch }}-setup.exe
-            Skyc_*_${{ matrix.arch }}.msi
+            release-files/Skyc_*_${{ matrix.arch }}-setup.exe
+            release-files/Skyc_*_${{ matrix.arch }}.msi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
