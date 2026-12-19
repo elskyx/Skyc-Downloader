@@ -43,7 +43,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const currentTheme = htmlRoot.getAttribute('data-theme') || 'light';
       const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
       setTheme(newTheme);
-      showToast(`Switched to ${newTheme === 'dark' ? 'Warm Obsidian' : 'Claude Warm Linen'} theme`);
     });
   }
 
@@ -459,7 +458,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const wordmark = 'skyc';
     const dotGap = 6.5;
     const radius = 85;
-    const crop = 0.22;
+    // Keep moving dots inside their own area below the wrapping footer links.
+    root.append(canvas);
+    root.style.height = 'auto';
+    root.style.minHeight = '0';
+    root.style.paddingBottom = '0';
+    canvas.style.position = 'relative';
+    canvas.style.marginTop = '12px';
     const grain = 0.45;
     const fontFamily = "'Plus Jakarta Sans', -apple-system, system-ui, sans-serif";
     const fontWeight = 900;
@@ -493,38 +498,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function layout() {
-      const rect = root.getBoundingClientRect();
-      w = Math.max(1, Math.round(rect.width));
-      h = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-
-      // Render wordmark onto offscreen mask
       const mask = document.createElement('canvas');
-      mask.width = w;
-      mask.height = h;
       const m = mask.getContext('2d', { willReadFrequently: true });
       if (!m) return;
 
+      w = Math.max(1, root.clientWidth);
       m.font = fontWeight + ' 100px ' + fontFamily;
-      const measure = m.measureText(wordmark).width;
-
-      // Ensure wordmark scales elegantly and never touches or overlaps with the .hwf-rule hairline border
-      const ruleEl = root.querySelector('.hwf-rule');
-      const ruleBottom = ruleEl ? (ruleEl.getBoundingClientRect().bottom - rect.top) : 210;
-      const safeGap = 48; // Generous clearance below the hairline rule
-      const maxAvailableHeight = Math.max(100, h - ruleBottom - safeGap);
-      const maxFitFromHeight = maxAvailableHeight / ((1 - crop) * 0.78);
-      const maxFitFromWidth = measure > 0 ? (w * 0.82 / measure) * 100 : 100;
-      const fit = Math.max(60, Math.min(maxFitFromWidth, maxFitFromHeight));
-
-      m.font = fontWeight + ' ' + fit + 'px ' + fontFamily;
+      const fit = Math.min(450, w * 82 / m.measureText(wordmark).width);
+      const font = fontWeight + ' ' + fit + 'px ' + fontFamily;
+      m.font = font;
       const box = m.measureText(wordmark);
-      const cap = box.actualBoundingBoxAscent || fit * 0.75;
-      m.fillStyle = '#000';
-      m.textBaseline = 'alphabetic';
-      m.fillText(wordmark, (w - box.width) / 2, h + cap * crop);
+      const ascent = box.actualBoundingBoxAscent || fit * 0.75;
+      const descent = box.actualBoundingBoxDescent || fit * 0.25;
+      const inset = 12;
+      h = Math.ceil(inset + (ascent + descent) * 0.65);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.style.height = h + 'px';
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      mask.width = w;
+      mask.height = h;
+      m.font = font;
+      m.fillText(wordmark, (w - box.width) / 2, inset + ascent);
       const img = m.getImageData(0, 0, w, h).data;
 
       const gap = Math.max(3, dotGap);

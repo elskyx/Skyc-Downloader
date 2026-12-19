@@ -34,25 +34,33 @@ export function cleanUrl(rawUrl) {
  */
 export function detectPlatform(url) {
   if (!url) return "unknown";
-  const lower = url.toLowerCase();
-
-  if (lower.includes("tiktok.com") || lower.includes("douyin.com")) {
-    return lower.includes("douyin.com") ? "douyin" : "tiktok";
+  let hostname;
+  try {
+    const parsed = new URL(url.includes("://") ? url : `https://${url}`);
+    if (!["http:", "https:"].includes(parsed.protocol)) return "generic";
+    hostname = parsed.hostname.replace(/\.$/, "");
+  } catch {
+    return "generic";
   }
-  if (lower.includes("instagram.com")) return "instagram";
-  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube";
-  if (lower.includes("twitter.com") || lower.includes("x.com")) return "twitter";
-  if (lower.includes("spotify.com")) return "spotify";
-  if (lower.includes("music.apple.com")) return "applemusic";
-  if (lower.includes("pinterest.com") || lower.includes("pin.it")) return "pinterest";
-  if (lower.includes("facebook.com") || lower.includes("fb.watch")) return "facebook";
-  if (lower.includes("threads.net")) return "threads";
-  if (lower.includes("bandcamp.com")) return "bandcamp";
-  if (lower.includes("pixiv.net")) return "pixiv";
-  if (lower.includes("bilibili.com") || lower.includes("b23.tv")) return "bilibili";
-  if (lower.includes("xiaohongshu.com") || lower.includes("xhslink.com")) return "rednote";
-  if (lower.includes("reddit.com") || lower.includes("redd.it")) return "reddit";
-  if (lower.includes("terabox.com") || lower.includes("1024tera.com")) return "terabox";
+  const matches = domain => hostname === domain || hostname.endsWith(`.${domain}`);
+
+  if (matches("tiktok.com") || matches("douyin.com")) {
+    return matches("douyin.com") ? "douyin" : "tiktok";
+  }
+  if (matches("instagram.com")) return "instagram";
+  if (matches("youtube.com") || matches("youtu.be")) return "youtube";
+  if (matches("twitter.com") || matches("x.com")) return "twitter";
+  if (matches("spotify.com")) return "spotify";
+  if (matches("music.apple.com")) return "applemusic";
+  if (matches("pinterest.com") || matches("pin.it")) return "pinterest";
+  if (matches("facebook.com") || matches("fb.watch")) return "facebook";
+  if (matches("threads.net")) return "threads";
+  if (matches("bandcamp.com")) return "bandcamp";
+  if (matches("pixiv.net")) return "pixiv";
+  if (matches("bilibili.com") || matches("b23.tv")) return "bilibili";
+  if (matches("xiaohongshu.com") || matches("xhslink.com")) return "rednote";
+  if (matches("reddit.com") || matches("redd.it")) return "reddit";
+  if (matches("terabox.com") || matches("1024tera.com")) return "terabox";
 
   return "generic";
 }

@@ -5,10 +5,11 @@
  * Notifies the user via rich interactive dialogs, sticky banners, status pills, and Web Notifications.
  */
 import { showToast, triggerHaptic, formatRelativeTime } from "../utils/index.js";
+import { activeScraperVersion } from "../scrapers/index.js";
 import { checkOtaScraperUpdate } from "./updateScrapers.js";
 
 export const APP_CURRENT_VERSION = "1.8.68";
-export const APP_BUILD_COMMIT = "3afa2fc";
+export const APP_BUILD_COMMIT = "8bc6598";
 export const GITHUB_REPO = "elskyx/Skyc-Downloader";
 export const GITHUB_RELEASES_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest";
 export const GITHUB_COMMITS_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/commits/main";
@@ -28,7 +29,13 @@ export function initUpdateSystem() {
     const cached = localStorage.getItem("skyc_cached_update_info");
     if (cached) {
       const parsed = JSON.parse(cached);
-      if (parsed && (parsed.type === "version" ? isVersionGreater(parsed.version, APP_CURRENT_VERSION) : true)) {
+      const currentCommit = parsed?.type === "commit" &&
+        [APP_BUILD_COMMIT, localStorage.getItem("skyc_last_seen_commit")?.slice(0, 7)].includes(parsed.version?.slice(0, 7));
+      const currentScraper = parsed?.type === "scraper" && Number(parsed.rawVersion) <= activeScraperVersion();
+      const currentRelease = parsed?.type === "version" && !isVersionGreater(parsed.version, APP_CURRENT_VERSION);
+      if (currentCommit || currentScraper || currentRelease) {
+        localStorage.removeItem("skyc_cached_update_info");
+      } else if (parsed) {
         activeUpdateInfo = parsed;
         updateHeaderStatusPill(parsed);
         updateNavIndicator(true);
@@ -127,7 +134,7 @@ export async function checkForAppUpdates({ manual = false } = {}) {
         const shortSha = remoteSha.slice(0, 7);
         const lastSeenCommit = localStorage.getItem("skyc_last_seen_commit") || APP_BUILD_COMMIT;
 
-        if (remoteSha !== APP_BUILD_COMMIT && remoteSha !== lastSeenCommit) {
+        if (shortSha !== APP_BUILD_COMMIT && shortSha !== lastSeenCommit.slice(0, 7)) {
           const commitMsg = commitData.commit?.message || "Repository maintenance update";
           const commitDate = commitData.commit?.author?.date || new Date().toISOString();
 
@@ -156,7 +163,7 @@ export async function checkForAppUpdates({ manual = false } = {}) {
       const scrRes = await fetch(SCRAPER_MANIFEST_URL, { cache: "no-store" });
       if (scrRes.ok) {
         const manifest = await scrRes.json();
-        const activeVer = parseInt(localStorage.getItem("skyc_active_scraper_version") || "1", 10);
+        const activeVer = activeScraperVersion();
         if (manifest.version > activeVer) {
           const update = {
             type: "scraper",
@@ -356,7 +363,8 @@ export function showStickyBanner(info = activeUpdateInfo) {
   const bannerText = document.getElementById("updateBannerText");
   if (!banner || !bannerText) return;
 
-  bannerText.innerHTML = `<strong>Update available!</strong> ${info.title}`;
+  bannerText.innerHTML = "<strong>Update available!</strong> ";
+  bannerText.append(info.title);
   banner.style.display = "flex";
   document.body.classList.add("has-update-banner");
 }

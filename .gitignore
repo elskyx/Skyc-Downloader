@@ -27,6 +27,7 @@ android/local.properties
 
 # Rust & Tauri
 src-tauri/target/
+src-tauri/gen/schemas/
 src-tauri/Cargo.lock
 
 # Environment & logs

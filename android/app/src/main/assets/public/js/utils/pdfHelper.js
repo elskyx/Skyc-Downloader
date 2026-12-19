@@ -29,14 +29,26 @@ export async function compileImagesToPdf(imageUrls, title = "Skyc-Album", onProg
       onProgress(10 + Math.floor((i / total) * 80), `Embedding image ${i + 1} of ${total}...`);
 
       try {
-        const imgRes = await fetch(url);
-        const imgBytes = await imgRes.arrayBuffer();
-
+        const response = url instanceof Blob ? new Response(url) : await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const bytes = new Uint8Array(await response.arrayBuffer());
         let embeddedImg;
-        if (url.toLowerCase().includes(".png")) {
-          embeddedImg = await pdfDoc.embedPng(imgBytes);
+        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+          embeddedImg = await pdfDoc.embedPng(bytes);
+        } else if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+          embeddedImg = await pdfDoc.embedJpg(bytes);
         } else {
-          embeddedImg = await pdfDoc.embedJpg(imgBytes);
+          const bitmap = await createImageBitmap(new Blob([bytes]));
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          try {
+            canvas.getContext("2d").drawImage(bitmap, 0, 0);
+          } finally {
+            bitmap.close();
+          }
+          const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+          embeddedImg = await pdfDoc.embedPng(await png.arrayBuffer());
         }
 
         const { width, height } = embeddedImg.scale(1.0);
@@ -48,7 +60,7 @@ export async function compileImagesToPdf(imageUrls, title = "Skyc-Album", onProg
           height,
         });
       } catch (err) {
-        console.warn(`[Skyc PDF] Failed to embed image ${url}:`, err);
+        throw new Error(`Image ${i + 1} of ${total} failed (${err.message}). Retry the download.`);
       }
     }
 

@@ -17,7 +17,8 @@ import { scrapeRedNote } from "./platforms/rednote.js";
 import { scrapeReddit } from "./platforms/reddit.js";
 import { scrapeTeraBox } from "./platforms/terabox.js";
 
-export const SCRAPER_VERSION = 2;
+export { detectPlatform };
+export const SCRAPER_VERSION = 3;
 
 export const PLATFORM_REGISTRY = {
   tiktok: scrapeTikTok,

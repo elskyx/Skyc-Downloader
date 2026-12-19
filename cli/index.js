@@ -209,7 +209,7 @@ async function run() {
 
     // Select format
     let selectedFormat = null;
-    const formats = data.formats || [];
+    const formats = [...(data.formats || []), ...(data.photos || [])];
 
     if (values.audio) {
       selectedFormat = formats.find((f) => f.type === "audio") || formats[0];
@@ -232,6 +232,7 @@ async function run() {
     }
 
     if (!selectedFormat) {
+      process.exitCode = 1;
       p.cancel("No downloadable stream available.");
       return;
     }
@@ -257,6 +258,7 @@ async function run() {
     p.outro(pc.green("✔ Download complete!"));
   } catch (err) {
     s.stop(pc.red(`Error: ${err.message}`));
+    process.exitCode = 1;
     p.cancel("Extraction failed.");
   }
 }

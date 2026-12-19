@@ -48,6 +48,7 @@ export function showToast(message, type = "info") {
 
   const toast = document.createElement("div");
   toast.className = `toast-message toast-${type}`;
+  toast.setAttribute("role", type === "danger" ? "alert" : "status");
   toast.textContent = message;
 
   container.appendChild(toast);

@@ -7,7 +7,8 @@ const HISTORY_KEY = "skyc_download_history";
 export function getHistory() {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const items = JSON.parse(raw);
+    return Array.isArray(items) ? items.filter(item => item && typeof item === "object") : [];
   } catch (_) {
     return [];
   }
@@ -105,7 +106,7 @@ export function renderHistory() {
   historyContainer.innerHTML = history
     .map(
       (item) => `
-    <div class="history-item-row" data-id="${item.id}">
+    <div class="history-item-row">
       <div class="history-info-left">
         <div class="history-platform-icon">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -113,13 +114,13 @@ export function renderHistory() {
           </svg>
         </div>
         <div class="history-texts-col">
-          <div class="history-item-title" title="${item.title}">${item.title}</div>
+          <div class="history-item-title"></div>
           <div class="history-item-sub">
-            <span class="badge badge-terracotta">${getPlatformDisplayName(item.platform)}</span>
+            <span class="badge badge-terracotta"></span>
             <span>${item.fileSize ? formatBytes(item.fileSize) : (item.savedPath ? "Saved" : "Downloaded")}</span>
             <span>•</span>
             <span>${formatRelativeTime(item.timestamp)}</span>
-            ${item.savedPath ? `<span class="history-path-badge" title="${item.savedPath}">📁 ${item.savedPath.split(/[\\/]/).pop()}</span>` : ""}
+            ${item.savedPath ? `<span class="history-path-badge"></span>` : ""}
           </div>
         </div>
       </div>
@@ -127,14 +128,14 @@ export function renderHistory() {
         ${
           item.savedPath
             ? `
-        <button class="btn-icon open-folder-btn" title="Open file in Explorer / Folder" data-path="${item.savedPath.replace(/"/g, "&quot;")}">
+        <button class="btn-icon open-folder-btn" title="Open file in Explorer / Folder">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
           </svg>
         </button>`
             : ""
         }
-        <button class="btn-icon delete-history-btn" title="Delete from history" data-id="${item.id}">
+        <button class="btn-icon delete-history-btn" title="Delete from history">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
           </svg>
@@ -144,6 +145,21 @@ export function renderHistory() {
   `
     )
     .join("");
+
+  historyContainer.querySelectorAll(".history-item-row").forEach((row, index) => {
+    const item = history[index];
+    row.dataset.id = item.id;
+    row.querySelector(".delete-history-btn").dataset.id = item.id;
+    const title = row.querySelector(".history-item-title");
+    title.title = title.textContent = item.title;
+    row.querySelector(".badge").textContent = getPlatformDisplayName(item.platform);
+    if (item.savedPath) {
+      const path = row.querySelector(".history-path-badge");
+      path.title = item.savedPath;
+      path.textContent = String(item.savedPath).split(/[\\/]/).pop();
+      row.querySelector(".open-folder-btn").dataset.path = item.savedPath;
+    }
+  });
 
   // Attach open folder buttons
   historyContainer.querySelectorAll(".open-folder-btn").forEach((btn) => {

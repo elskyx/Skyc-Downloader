@@ -245,8 +245,8 @@ function renderAnalysisResult(data) {
         (fmt, idx) => `
       <div class="format-option-card ${idx === 0 ? "selected" : ""}" data-idx="${idx}">
         <div class="format-info-left">
-          <span class="format-quality-label">${fmt.label || fmt.quality || "Standard"}</span>
-          <span class="format-type-label">${(fmt.ext || "mp4").toUpperCase()} • ${(fmt.type || "media").toUpperCase()}</span>
+          <span class="format-quality-label"></span>
+          <span class="format-type-label"></span>
         </div>
         <div class="format-radio-indicator">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -258,7 +258,10 @@ function renderAnalysisResult(data) {
       )
       .join("");
 
-    formatsGrid.querySelectorAll(".format-option-card").forEach((c) => {
+    formatsGrid.querySelectorAll(".format-option-card").forEach((c, index) => {
+      const fmt = allOptions[index];
+      c.querySelector(".format-quality-label").textContent = fmt.label || fmt.quality || "Standard";
+      c.querySelector(".format-type-label").textContent = `${fmt.ext || "mp4"} • ${fmt.type || "media"}`.toUpperCase();
       c.addEventListener("click", () => {
         formatsGrid.querySelectorAll(".format-option-card").forEach((other) => other.classList.remove("selected"));
         c.classList.add("selected");
@@ -400,10 +403,10 @@ async function executePdfCompilation() {
     });
 
     const filename = `${sanitizeFilename(currentAnalysisData.title)}.pdf`;
-    await saveMediaFile({
+    const saved = await saveMediaFile({
       data: pdfBlob,
       filename,
-      subfolder: "Pictures/Skyc",
+      subfolder: getMediaTargetDirectory("pdf"),
       mimeType: "application/pdf",
     });
 
@@ -412,6 +415,7 @@ async function executePdfCompilation() {
       sourceUrl: currentAnalysisData.photos[0].url,
       platform: currentAnalysisData.platform,
       filename,
+      savedPath: saved.path,
       fileSize: pdfBlob.size,
       mediaType: "pdf",
       thumbnailUrl: currentAnalysisData.thumbnail,

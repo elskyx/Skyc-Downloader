@@ -7,6 +7,7 @@
     "frontendDist": "../public"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
@@ -20,7 +21,11 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$HOME/**/*.mp4", "$HOME/**/*.mp3", "$HOME/**/*.flac", "$HOME/**/*.m4a", "$HOME/**/*.webm"]
+      }
     }
   },
   "bundle": {

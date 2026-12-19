@@ -47,32 +47,25 @@ export async function downloadAndSaveMediaStream({
         subfolder,
       });
 
-      if (unlisten) unlisten();
       onProgress(100, "Saved to device");
       const savedPath = typeof res === "object" && res !== null ? res.path : res;
       const fileSize = typeof res === "object" && res !== null ? res.file_size : 0;
       return { success: true, path: savedPath, fileSize };
-    } catch (tauriErr) {
+    } catch (err) {
+      throw err instanceof Error ? err : new Error(String(err));
+    } finally {
       if (unlisten) unlisten();
-      console.warn("[Skyc Storage] Tauri native stream failed, attempting memory fallback:", tauriErr);
     }
   }
 
   // 2. Android Native Bridge Streaming (OkHttp -> Public Media File)
   if (window.SkycNativeHttp?.downloadFileNative) {
-    try {
-      onProgress(15, "Connecting Android native stream...");
-      const payload = JSON.stringify({ url, filename, subfolder });
-      const rawRes = window.SkycNativeHttp.downloadFileNative(payload);
-      const res = JSON.parse(rawRes);
-      if (res && res.success) {
-        onProgress(100, "Saved to device");
-        return { success: true, path: res.path };
-      }
-      console.warn("[Skyc Storage] Android native download returned non-success:", res?.error);
-    } catch (androidErr) {
-      console.warn("[Skyc Storage] Android native download exception:", androidErr);
-    }
+    onProgress(15, "Connecting Android native stream...");
+    const payload = JSON.stringify({ url, filename, subfolder });
+    const res = JSON.parse(window.SkycNativeHttp.downloadFileNative(payload));
+    if (!res?.success) throw new Error(res?.error || "Android download failed");
+    onProgress(100, "Saved to device");
+    return res;
   }
 
   // 3. Web & WebView Hybrid Fallback
@@ -122,7 +115,7 @@ export async function saveMediaFile({
   // 1. Android Capacitor Environment
   if (window.Capacitor?.Plugins?.Filesystem) {
     try {
-      const { Filesystem, Directory } = window.Capacitor.Plugins;
+      const { Filesystem } = window.Capacitor.Plugins;
 
       // Convert Blob to Base64
       const reader = new FileReader();
@@ -140,7 +133,7 @@ export async function saveMediaFile({
       await Filesystem.writeFile({
         path: fullPath,
         data: base64Data,
-        directory: Directory.Documents,
+        directory: "DOCUMENTS",
         recursive: true,
       });
 
@@ -163,7 +156,7 @@ export async function saveMediaFile({
       });
       return { success: true, path: res, fileSize: bytes.length };
     } catch (tauriErr) {
-      console.warn("[Skyc Storage] Tauri native write failed:", tauriErr);
+      throw tauriErr instanceof Error ? tauriErr : new Error(String(tauriErr));
     }
   }
 

@@ -2,7 +2,9 @@ package com.skyc.downloader;
 
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import androidx.webkit.WebViewAssetLoader;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -28,7 +30,23 @@ public class ShareActivity extends AppCompatActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
+        WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
+                .setDomain("localhost")
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assets.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
+            }
+        });
+        webView.addJavascriptInterface(new MainActivity.SkycHttpBridge(this), "SkycNativeHttp");
 
         webView.addJavascriptInterface(new ShareBridge(), "SkycShare");
 
@@ -44,9 +62,9 @@ public class ShareActivity extends AppCompatActivity {
         if (sharedText != null && !sharedText.isEmpty()) {
             try {
                 String encodedUrl = URLEncoder.encode(sharedText, "UTF-8");
-                webView.loadUrl("file:///android_asset/public/share.html?url=" + encodedUrl);
+                webView.loadUrl("https://localhost/assets/public/share.html?url=" + encodedUrl);
             } catch (Exception e) {
-                webView.loadUrl("file:///android_asset/public/share.html");
+                webView.loadUrl("https://localhost/assets/public/share.html");
             }
         } else {
             finish();

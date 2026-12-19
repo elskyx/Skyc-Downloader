@@ -89,20 +89,36 @@ async fn tauri_http_request(
     })
 }
 
+fn download_directory(folder: &str, filename: &str) -> Result<std::path::PathBuf, String> {
+    use std::path::{Component, Path};
+    if Path::new(filename).file_name() != Some(filename.as_ref()) || filename.contains(':') {
+        return Err("Invalid filename".into());
+    }
+    let path = Path::new(folder);
+    if path.components().any(|c| c == Component::ParentDir) {
+        return Err("Invalid download folder".into());
+    }
+    if path.is_absolute() {
+        return Ok(path.to_owned());
+    }
+    let mut parts = path.components();
+    let first = parts.next().ok_or("Missing download folder")?;
+    if !matches!(first, Component::Normal(_)) {
+        return Err("Invalid download folder".into());
+    }
+    let base = match first.as_os_str().to_str() {
+        Some("Music") => dirs::audio_dir(),
+        Some("Pictures") => dirs::picture_dir(),
+        Some("Movies") => dirs::video_dir(),
+        Some("Downloads") => dirs::download_dir(),
+        _ => return dirs::download_dir().map(|d| d.join(path)).ok_or("Downloads unavailable".into()),
+    };
+    Ok(base.ok_or("Media directory unavailable")?.join(parts.as_path()))
+}
+
 #[tauri::command]
 async fn save_media_file(filename: String, subfolder: String, bytes: Vec<u8>) -> Result<String, String> {
-    let target_dir = if std::path::Path::new(&subfolder).is_absolute() {
-        std::path::PathBuf::from(&subfolder)
-    } else {
-        let base_dir = if subfolder.contains("Music") || subfolder.contains("Audio") {
-            dirs::audio_dir().unwrap_or_else(|| dirs::download_dir().unwrap_or_default())
-        } else if subfolder.contains("Pictures") || subfolder.contains("Photo") {
-            dirs::picture_dir().unwrap_or_else(|| dirs::download_dir().unwrap_or_default())
-        } else {
-            dirs::video_dir().unwrap_or_else(|| dirs::download_dir().unwrap_or_default())
-        };
-        base_dir.join("Skyc")
-    };
+    let target_dir = download_directory(&subfolder, &filename)?;
 
     fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
 
@@ -133,18 +149,18 @@ async fn download_media_stream(
     filename: String,
     subfolder: String,
 ) -> Result<DownloadResult, String> {
-    let target_dir = if std::path::Path::new(&subfolder).is_absolute() {
-        std::path::PathBuf::from(&subfolder)
-    } else {
-        let base_dir = if subfolder.contains("Music") || subfolder.contains("Audio") {
-            dirs::audio_dir().unwrap_or_else(|| dirs::download_dir().unwrap_or_default())
-        } else if subfolder.contains("Pictures") || subfolder.contains("Photo") {
-            dirs::picture_dir().unwrap_or_else(|| dirs::download_dir().unwrap_or_default())
-        } else {
-            dirs::video_dir().unwrap_or_else(|| dirs::download_dir().unwrap_or_default())
-        };
-        base_dir.join("Skyc")
-    };
+    stream_to_disk(url, filename, subfolder, |progress| {
+        let _ = app.emit("skyc://download-progress", progress);
+    }).await
+}
+
+async fn stream_to_disk(
+    url: String,
+    filename: String,
+    subfolder: String,
+    emit: impl Fn(DownloadProgressPayload),
+) -> Result<DownloadResult, String> {
+    let target_dir = download_directory(&subfolder, &filename)?;
 
     fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
 
@@ -159,7 +175,7 @@ async fn download_media_stream(
 
     let mut response = client.get(&url).send().await.map_err(|e| e.to_string())?;
     let status = response.status();
-    if !status.is_success() {
+    if !status.is_success() || status == reqwest::StatusCode::PARTIAL_CONTENT {
         return Err(format!("Download failed with HTTP {}", status));
     }
 
@@ -168,25 +184,20 @@ async fn download_media_stream(
     let mut last_percent = 0u8;
 
     use tokio::io::AsyncWriteExt;
-    let mut file = tokio::fs::File::create(&target_file).await.map_err(|e| e.to_string())?;
+    let temp = tempfile::NamedTempFile::new_in(&target_dir).map_err(|e| e.to_string())?;
+    let (handle, path) = temp.into_parts();
+    let mut file = tokio::fs::File::from_std(handle);
 
-    let mut stream_failed = false;
-    let mut stream_err = String::new();
-
-    while let Some(chunk) = response.chunk().await.unwrap_or(None) {
-        if let Err(e) = file.write_all(&chunk).await {
-            stream_failed = true;
-            stream_err = e.to_string();
-            break;
-        }
+    while let Some(chunk) = response.chunk().await.map_err(|e| format!("Stream read failed: {e}"))? {
+        file.write_all(&chunk).await.map_err(|e| format!("Stream write failed: {e}"))?;
         downloaded_bytes += chunk.len() as u64;
 
         if let Some(total) = total_bytes {
             if total > 0 {
-                let pct = ((downloaded_bytes as f64 / total as f64) * 100.0).min(100.0) as u8;
+                let pct = ((downloaded_bytes as f64 / total as f64) * 100.0).min(99.0) as u8;
                 if pct != last_percent {
                     last_percent = pct;
-                    let _ = app.emit("skyc://download-progress", DownloadProgressPayload {
+                    emit(DownloadProgressPayload {
                         filename: filename.clone(),
                         downloaded: downloaded_bytes,
                         total: Some(total),
@@ -195,7 +206,7 @@ async fn download_media_stream(
                 }
             }
         } else {
-            let _ = app.emit("skyc://download-progress", DownloadProgressPayload {
+            emit(DownloadProgressPayload {
                 filename: filename.clone(),
                 downloaded: downloaded_bytes,
                 total: None,
@@ -204,15 +215,12 @@ async fn download_media_stream(
         }
     }
 
-    if stream_failed {
-        let _ = tokio::fs::remove_file(&target_file).await;
-        return Err(format!("Stream write failed: {}", stream_err));
+    if downloaded_bytes == 0 || total_bytes.is_some_and(|size| size != downloaded_bytes) {
+        return Err("Empty or incomplete download".into());
     }
-
-    if let Err(e) = file.flush().await {
-        let _ = tokio::fs::remove_file(&target_file).await;
-        return Err(format!("Stream flush failed: {}", e));
-    }
+    file.flush().await.map_err(|e| format!("Stream flush failed: {e}"))?;
+    drop(file);
+    path.persist(&target_file).map_err(|e| e.to_string())?;
 
     Ok(DownloadResult {
         path: target_file.to_string_lossy().to_string(),
@@ -230,4 +238,41 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("Error while running Skyc desktop application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_directory_preserves_nested_folders() {
+        assert_eq!(download_directory("Music/Skyc/Tests", "test.mp3").unwrap(),
+                   dirs::audio_dir().unwrap().join("Skyc/Tests"));
+        assert!(download_directory("Movies/../other", "test.mp4").is_err());
+        assert!(download_directory("Movies", "../test.mp4").is_err());
+    }
+
+    #[tokio::test]
+    async fn interrupted_body_preserves_original_file() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("test.mp4");
+        fs::write(&target, b"original").unwrap();
+        for length in [12, 3] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}/", listener.local_addr().unwrap());
+            let server = tokio::spawn(async move {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 1024];
+                socket.read(&mut buf).await.unwrap();
+                let response = format!("HTTP/1.1 200 OK\r\nContent-Length: {length}\r\nConnection: close\r\n\r\nabc");
+                socket.write_all(response.as_bytes()).await.unwrap();
+            });
+            let result = stream_to_disk(url, "test.mp4".into(), dir.path().display().to_string(), |_| {}).await;
+            server.await.unwrap();
+            assert_eq!(result.is_ok(), length == 3);
+            assert_eq!(fs::read_to_string(&target).unwrap(), if length == 3 { "abc" } else { "original" });
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
+    }
 }

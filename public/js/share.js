@@ -2,7 +2,7 @@
 import { analyzeUrl } from "./scrapers/index.js";
 import { cleanUrl } from "./utils/urlUtils.js";
 import { resolveDownloadUrl, needsAsyncResolving } from "./downloader/resolver.js";
-import { saveMediaFile } from "./downloader/storage.js";
+import { downloadAndSaveMediaStream } from "./downloader/storage.js";
 import { sanitizeFilename, getMediaTargetDirectory } from "./downloader/filename.js";
 import { postProcessDownload } from "./downloader/postProcess.js";
 import { showToast, triggerHaptic } from "./utils/index.js";
@@ -59,13 +59,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         .map(
           (fmt, i) => `
         <div class="format-option-card ${i === 0 ? "selected" : ""}" data-idx="${i}">
-          <span style="font-weight:600;font-size:0.85rem;">${fmt.label || "Media"}</span>
+          <span style="font-weight:600;font-size:0.85rem;"></span>
         </div>
       `
         )
         .join("");
 
-      formatsContainer.querySelectorAll(".format-option-card").forEach((c) => {
+      formatsContainer.querySelectorAll(".format-option-card").forEach((c, index) => {
+        c.querySelector("span").textContent = options[index].label || "Media";
         c.addEventListener("click", () => {
           formatsContainer.querySelectorAll(".format-option-card").forEach((other) => other.classList.remove("selected"));
           c.classList.add("selected");
@@ -86,17 +87,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             dlUrl = await resolveDownloadUrl({ url: dlUrl });
           }
 
-          const res = await fetch(dlUrl);
-          const blob = await res.blob();
           const ext = opt.ext || "mp4";
           const filename = `${sanitizeFilename(data.title)}.${ext}`;
           const subfolder = getMediaTargetDirectory(opt.type || "video");
 
-          await saveMediaFile({
-            data: blob,
+          const saved = await downloadAndSaveMediaStream({
+            url: dlUrl,
             filename,
             subfolder,
-            mimeType: blob.type || "video/mp4",
           });
 
           await postProcessDownload({
@@ -104,7 +102,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             sourceUrl: dlUrl,
             platform: data.platform,
             filename,
-            fileSize: blob.size,
+            savedPath: saved.path,
+            fileSize: saved.fileSize || 0,
             mediaType: opt.type || "video",
             thumbnailUrl: data.thumbnail,
           });

@@ -1,9 +1,23 @@
 // public/js/scrapers/index.js
 import { scraperFetch } from "./httpHelper.js";
 
-export const BUNDLED_SCRAPER_VERSION = 2;
+export const BUNDLED_SCRAPER_VERSION = 3;
 if (typeof window !== "undefined") {
   window.__SKYC_BUNDLED_SCRAPER_VERSION__ = BUNDLED_SCRAPER_VERSION;
+}
+
+export function activeScraperVersion() {
+  const version = Number(localStorage.getItem("skyc_active_scraper_version"));
+  return Number.isSafeInteger(version) ? Math.max(BUNDLED_SCRAPER_VERSION, version) : BUNDLED_SCRAPER_VERSION;
+}
+
+export async function verifyScraper(bytes, expected) {
+  if (typeof expected !== "string" || !/^[a-f0-9]{64}$/i.test(expected)) {
+    throw new Error("Invalid scraper SHA-256");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  if (hash !== expected.toLowerCase()) throw new Error("Scraper SHA-256 mismatch");
 }
 
 let _engineInstance = null;
@@ -16,13 +30,6 @@ export async function getScraperEngine() {
 
   const globalObj = typeof window !== "undefined" ? window : globalThis;
 
-  // 1. Check if bundle.js was loaded as global script
-  if (globalObj.__SkycScraperEngine?.extractMedia) {
-    _engineInstance = globalObj.__SkycScraperEngine;
-    return _engineInstance;
-  }
-
-  // 2. Check for OTA Hot-Patch in localStorage
   if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
     try {
       const activeVer = parseInt(localStorage.getItem("skyc_active_scraper_version") || "0", 10);
@@ -33,8 +40,8 @@ export async function getScraperEngine() {
         localStorage.removeItem("skyc_active_scraper_hash");
       } else {
         const patchedScript = localStorage.getItem("skyc_patched_scraper_bin");
-        if (patchedScript && activeVer >= BUNDLED_SCRAPER_VERSION) {
-          console.log(`[Skyc] Executing OTA Hot-Patched Scraper Core v${activeVer}`);
+        if (patchedScript) {
+          await verifyScraper(new TextEncoder().encode(patchedScript), localStorage.getItem("skyc_active_scraper_hash"));
           const otaFunction = new Function("exports", patchedScript);
           const otaExports = {};
           otaFunction(otaExports);
@@ -49,7 +56,11 @@ export async function getScraperEngine() {
     }
   }
 
-  // 3. Fallback: dynamically load bundle.js
+  if (globalObj.__SkycScraperEngine?.extractMedia) {
+    _engineInstance = globalObj.__SkycScraperEngine;
+    return _engineInstance;
+  }
+
   try {
     const mod = await import("./bundle.js");
     const engine = mod?.default || mod?.__SkycScraperEngine || globalObj.__SkycScraperEngine;
@@ -61,7 +72,6 @@ export async function getScraperEngine() {
     console.warn("[Skyc] Dynamic bundle load error:", loadErr);
   }
 
-  // 4. In Node environment, dynamically load directly from bundle.js
   if (typeof process !== "undefined" && process.versions?.node) {
     try {
       const fs = await import("fs");

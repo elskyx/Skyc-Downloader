@@ -87,12 +87,12 @@ export function renderGallery() {
   container.innerHTML = filtered
     .map(
       (item) => `
-    <div class="gallery-item-card" data-id="${item.id}">
+    <div class="gallery-item-card">
       <div class="gallery-thumb-container">
-        <span class="gallery-type-badge">${(item.mediaType || "media").toUpperCase()}</span>
+        <span class="gallery-type-badge"></span>
         ${
           item.thumbnailUrl
-            ? `<img src="${item.thumbnailUrl}" class="gallery-thumb-img" alt="${item.title}" loading="lazy"/>`
+            ? `<img class="gallery-thumb-img" alt="" loading="lazy"/>`
             : `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--text-muted)">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                   <polygon points="5 3 19 12 5 21 5 3"/>
@@ -101,7 +101,7 @@ export function renderGallery() {
         }
       </div>
       <div class="gallery-meta-box">
-        <div class="gallery-filename" title="${item.title}">${item.title}</div>
+        <div class="gallery-filename"></div>
         <div class="gallery-submeta">
           <span>${formatBytes(item.fileSize)}</span>
           <span>${formatRelativeTime(item.timestamp)}</span>
@@ -113,13 +113,19 @@ export function renderGallery() {
     .join("");
 
   // Attach click handler to play/view
-  container.querySelectorAll(".gallery-item-card").forEach((card) => {
+  container.querySelectorAll(".gallery-item-card").forEach((card, index) => {
+    const item = filtered[index];
+    card.dataset.id = item.id;
+    const name = card.querySelector(".gallery-filename");
+    name.title = name.textContent = item.title;
+    card.querySelector(".gallery-type-badge").textContent = String(item.mediaType || "media").toUpperCase();
+    const image = card.querySelector("img");
+    if (image) {
+      image.alt = item.title;
+      image.src = item.thumbnailUrl;
+    }
     card.addEventListener("click", () => {
-      const id = card.getAttribute("data-id");
-      const item = history.find((h) => h.id === id);
-      if (item) {
-        openPlayerModal(item);
-      }
+      openPlayerModal(item);
     });
   });
 }

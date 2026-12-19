@@ -21,7 +21,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class MainActivity extends BridgeActivity {
-    private final OkHttpClient httpClient = new OkHttpClient.Builder()
+    private static final OkHttpClient httpClient = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -36,7 +36,7 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    public class SkycHttpBridge {
+    public static class SkycHttpBridge {
         private final Context context;
 
         public SkycHttpBridge(Context context) {
@@ -66,8 +66,9 @@ public class MainActivity extends BridgeActivity {
                         .headers(headersBuilder.build());
 
                 if ("POST".equals(method) && bodyStr != null) {
+                    String contentType = headersBuilder.get("Content-Type");
                     RequestBody reqBody = RequestBody.create(
-                            bodyStr, MediaType.parse("application/json; charset=utf-8"));
+                            bodyStr, MediaType.parse(contentType != null ? contentType : "application/json; charset=utf-8"));
                     reqBuilder.post(reqBody);
                 } else {
                     reqBuilder.get();
@@ -112,19 +113,19 @@ public class MainActivity extends BridgeActivity {
                 String filename = payload.getString("filename");
                 String subfolder = payload.optString("subfolder", "Movies/Skyc");
 
-                File baseDir;
-                if (subfolder.contains("Music")) {
-                    baseDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC);
-                } else if (subfolder.contains("Pictures")) {
-                    baseDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
-                } else {
-                    baseDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES);
+                File root = Environment.getExternalStorageDirectory().getCanonicalFile();
+                File folder = new File(subfolder);
+                File targetDir = (folder.isAbsolute() ? folder : new File(root, subfolder)).getCanonicalFile();
+                if (!targetDir.getPath().startsWith(root.getPath() + File.separator)) {
+                    throw new IllegalArgumentException("Invalid storage folder");
                 }
-                File targetDir = new File(baseDir, "Skyc");
-                if (!targetDir.exists()) {
-                    targetDir.mkdirs();
+                if (!targetDir.isDirectory() && !targetDir.mkdirs() && !targetDir.isDirectory()) {
+                    throw new java.io.IOException("Cannot create folder " + targetDir);
                 }
-                File targetFile = new File(targetDir, filename);
+                File targetFile = new File(targetDir, filename).getCanonicalFile();
+                if (!targetDir.equals(targetFile.getParentFile())) {
+                    throw new IllegalArgumentException("Invalid filename");
+                }
 
                 Request request = new Request.Builder()
                         .url(url)
@@ -159,6 +160,7 @@ public class MainActivity extends BridgeActivity {
 
                 JSONObject result = new JSONObject();
                 result.put("success", true);
+                result.put("fileSize", targetFile.length());
                 result.put("path", targetFile.getAbsolutePath());
                 return result.toString();
             } catch (Exception e) {

@@ -5,6 +5,16 @@ let activeMediaItem = null;
 
 export function openPlayerModal(item) {
   activeMediaItem = item;
+  let source = item.savedPath || item.sourceUrl || item.filename;
+  if (item.savedPath && !/^(https?:|blob:|data:)/i.test(source)) {
+    if (window.__TAURI__?.core?.convertFileSrc) {
+      source = window.__TAURI__.core.convertFileSrc(source);
+    } else if (window.Capacitor?.convertFileSrc) {
+      source = window.Capacitor.convertFileSrc(source);
+    } else if (source === item.filename && item.sourceUrl) {
+      source = item.sourceUrl;
+    }
+  }
   const modal = document.getElementById("playerModal");
   const title = document.getElementById("playerModalTitle");
   const videoEl = document.getElementById("modalVideoPlayer");
@@ -16,14 +26,14 @@ export function openPlayerModal(item) {
     if (videoEl) videoEl.style.display = "none";
     if (audioEl) {
       audioEl.style.display = "block";
-      audioEl.src = item.sourceUrl || item.filename;
+      audioEl.src = source;
       audioEl.play().catch(() => {});
     }
   } else {
     if (audioEl) audioEl.style.display = "none";
     if (videoEl) {
       videoEl.style.display = "block";
-      videoEl.src = item.sourceUrl || item.filename;
+      videoEl.src = source;
       videoEl.play().catch(() => {});
     }
   }
