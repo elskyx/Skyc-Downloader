@@ -23,8 +23,8 @@ import unittest
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TARGET_VERSION = "1.8.92"
-TARGET_TAG = "v1.8.92"
+TARGET_VERSION = "1.8.93"
+TARGET_TAG = "v1.8.93"
 
 class TestTier2Versions(unittest.TestCase):
     """Verifies that every project component declares target version 1.8.92 / v1.8.92."""

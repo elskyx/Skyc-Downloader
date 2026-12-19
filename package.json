@@ -1,6 +1,6 @@
 {
   "name": "skyc-downloader",
-  "version": "1.8.92",
+  "version": "1.8.93",
   "description": "Skyc Downloader — Client-side media downloader app for Android, Windows, and CLI with a Claude-inspired theme.",
   "private": true,
   "repository": {

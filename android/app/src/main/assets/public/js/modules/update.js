@@ -8,7 +8,7 @@ import { showToast, triggerHaptic, formatRelativeTime } from "../utils/index.js"
 import { activeScraperVersion } from "../scrapers/index.js";
 import { checkOtaScraperUpdate } from "./updateScrapers.js";
 
-export const APP_CURRENT_VERSION = "1.8.92";
+export const APP_CURRENT_VERSION = "1.8.93";
 export const APP_BUILD_COMMIT = document.documentElement.dataset.build || "";
 export const GITHUB_REPO = "elskyx/Skyc-Downloader";
 export const GITHUB_RELEASES_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest";
