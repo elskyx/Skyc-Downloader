@@ -346,7 +346,9 @@
 /* Toast Notification */
 .toast-container {
   position: fixed;
-  top: 1.5rem;
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  width: max-content;
+  max-width: min(90vw, 32rem);
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
@@ -389,6 +391,10 @@
 :focus-visible {
   outline: 2px solid var(--accent-primary) !important;
   outline-offset: 2px !important;
+}
+
+.composer-textarea:focus-visible, .gallery-search-input:focus-visible {
+  outline: none !important; /* The field wrapper draws the focus ring. */
 }
 
 button:focus-visible,

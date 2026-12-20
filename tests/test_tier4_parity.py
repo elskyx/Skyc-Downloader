@@ -10,8 +10,10 @@ import hashlib
 import unittest
 from pathlib import Path
 
+from tests.test_tier2_versions import TARGET_VERSION
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-ABOUT_SKYC_DIR = Path(r"C:\Users\ADVAN\OneDrive\Desktop\morirecreate\About-Skyc")
+ABOUT_SKYC_DIR = PROJECT_ROOT.parent / "About-Skyc"
 
 def file_sha256(path: Path) -> str:
     """Calculates SHA256 hex digest of a file."""
@@ -56,44 +58,27 @@ class TestTier4CrossPlatformParity(unittest.TestCase):
         self.assertEqual(h_pub, h_pub_asset, f"SHA256 mismatch between {pub_logo} and {pub_asset_logo}")
 
     def test_04_about_skyc_repo_asset_parity(self):
-        """Verifies About-Skyc external repository has synchronized favicon.ico, favicon.png, and logo.svg."""
+        """Check that both sites use the same app icons."""
         if not ABOUT_SKYC_DIR.exists():
             self.skipTest(f"External About-Skyc repository not found at {ABOUT_SKYC_DIR}")
-
-        land_ico = PROJECT_ROOT / "landing" / "favicon.ico"
-        land_png = PROJECT_ROOT / "landing" / "favicon.png"
-        land_svg = PROJECT_ROOT / "landing" / "logo.svg"
-
-        about_ico = ABOUT_SKYC_DIR / "favicon.ico"
-        about_png = ABOUT_SKYC_DIR / "favicon.png"
-        about_svg = ABOUT_SKYC_DIR / "logo.svg"
-
-        self.assertTrue(about_ico.exists(), f"Missing {about_ico}")
-        self.assertTrue(about_png.exists(), f"Missing {about_png}")
-        self.assertTrue(about_svg.exists(), f"Missing {about_svg}")
-
-        self.assertEqual(file_sha256(land_ico), file_sha256(about_ico),
-                         f"About-Skyc/favicon.ico mismatch with landing/favicon.ico")
-        self.assertEqual(file_sha256(land_png), file_sha256(about_png),
-                         f"About-Skyc/favicon.png mismatch with landing/favicon.png")
-        self.assertEqual(file_sha256(land_svg), file_sha256(about_svg),
-                         f"About-Skyc/logo.svg mismatch with landing/logo.svg")
+        for name in ("favicon.ico", "favicon.png", "logo.svg"):
+            with self.subTest(asset=name):
+                self.assertEqual(file_sha256(PROJECT_ROOT / "landing" / name),
+                                 file_sha256(ABOUT_SKYC_DIR / name))
 
     def test_05_about_skyc_repo_version_parity(self):
-        """Verifies About-Skyc external repository index.html and script.js reflect v1.8.92."""
+        """Check the bundled release and GitHub-based updates on the external site."""
         if not ABOUT_SKYC_DIR.exists():
             self.skipTest(f"External About-Skyc repository not found at {ABOUT_SKYC_DIR}")
 
-        about_html = ABOUT_SKYC_DIR / "index.html"
-        about_js = ABOUT_SKYC_DIR / "script.js"
-
-        if about_html.exists():
-            content = about_html.read_text(encoding="utf-8")
-            self.assertIn("1.8.92", content, "About-Skyc/index.html does not contain target version '1.8.92'")
-
-        if about_js.exists():
-            content = about_js.read_text(encoding="utf-8")
-            self.assertIn("1.8.92", content, "About-Skyc/script.js does not contain target version '1.8.92'")
+        html = (ABOUT_SKYC_DIR / "index.html").read_text(encoding="utf-8")
+        script = (ABOUT_SKYC_DIR / "script.js").read_text(encoding="utf-8")
+        self.assertIn(f'"softwareVersion": "{TARGET_VERSION}"', html)
+        for asset in (f"Skyc-v{TARGET_VERSION}.apk", f"Skyc_{TARGET_VERSION}_x64-setup.exe",
+                      f"Skyc_{TARGET_VERSION}_x64.msi"):
+            self.assertIn(f"/releases/download/v{TARGET_VERSION}/{asset}", html)
+        self.assertIn("https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest", script)
+        self.assertIn("release.tag_name", script)
 
     def test_06_android_capacitor_public_assets_sync(self):
         """Verifies android/app/src/main/assets/public/ mirrors public/ after npm run android:sync."""

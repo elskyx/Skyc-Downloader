@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Skyc Downloader v1.7.67 — Automated Master Verification Suite
+Skyc Downloader — Automated Master Verification Suite
 
 Usage:
     py -3.14 tests/verify_all.py
@@ -13,7 +13,7 @@ Usage:
 
 Tiers:
     Tier 1: Asset Quality & Dimensions (Master icon, Desktop ICO/PNG/BMP, Android mipmaps/drawables/splash, PWA suite, SVGs)
-    Tier 2: Version Consistency (1.7.67 / v1.7.67 declarations across 13 project files)
+    Tier 2: Version Consistency (version declarations across 13 project files)
     Tier 3: Zero Old Versions (Grep audit ensuring 0 occurrences of '1.6.7' linger in active codebase)
     Tier 4: Cross-Platform Parity & Sync (Public vs Landing vs About-Skyc vs Android assets)
 """
@@ -64,13 +64,13 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from tests.test_tier1_assets import TestTier1Assets
-from tests.test_tier2_versions import TestTier2Versions
+from tests.test_tier2_versions import TestTier2Versions, TARGET_VERSION
 from tests.test_tier3_zero_old import TestTier3ZeroOldVersions
 from tests.test_tier4_parity import TestTier4CrossPlatformParity
 
 TIER_MAP = {
     1: ("Tier 1: Asset Quality & Dimensions", TestTier1Assets),
-    2: ("Tier 2: Version Consistency (v1.8.92)", TestTier2Versions),
+    2: (f"Tier 2: Version Consistency (v{TARGET_VERSION})", TestTier2Versions),
     3: ("Tier 3: Zero Hallucinated / Old Names (Zennx & 1.6.7 Audit)", TestTier3ZeroOldVersions),
     4: ("Tier 4: Cross-Platform Parity & Sync", TestTier4CrossPlatformParity),
 }
@@ -169,7 +169,7 @@ def run_tier(tier_num, title, test_case_cls, verbose=False):
 
 def print_banner():
     print(f"{COLOR_CYAN}{COLOR_BOLD}{'=' * 78}{COLOR_RESET}")
-    print(f"{COLOR_BOLD}{COLOR_WHITE}  SKYC DOWNLOADER — AUTOMATED VERIFICATION SUITE (v1.7.67){COLOR_RESET}")
+    print(f"{COLOR_BOLD}{COLOR_WHITE}  SKYC DOWNLOADER — AUTOMATED VERIFICATION SUITE (v{TARGET_VERSION}){COLOR_RESET}")
     print(f"{COLOR_DIM}  Authoritative Multi-Tier Quality & Release Gate{COLOR_RESET}")
     print(f"{COLOR_CYAN}{COLOR_BOLD}{'=' * 78}{COLOR_RESET}\n")
 

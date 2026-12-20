@@ -1,10 +1,11 @@
-Skyc v1.8.93 tersedia untuk Android dan Windows.
+Skyc v1.8.94 tersedia untuk Windows dan Android.
 
-- Unduhan Windows yang terputus tidak lagi menimpa file lama.
-- Galeri memutar file lokal dan menu Share Android memakai unduhan native.
-- Skyc memeriksa SHA-256 scraper sebelum menyimpan dan menjalankannya.
-- Ekspor PDF di aplikasi mendukung WebP dan memberi tahu halaman yang gagal.
-- CLI menggunakan 16 scraper. Tautan TeraBox kini masuk ke scraper yang benar.
+- Di Windows, tombol Download EXE dan View on GitHub sekarang membuka browser bawaan. Jika browser gagal dibuka, kamu bisa menyalin tautan dari dialog.
+- Di Android, Download APK dan View on GitHub membuka tautan rilis di luar aplikasi. Jika pemeriksaan gagal, buka Releases melalui Settings.
+- Di HP dan layar lipat, navigasi punya ruang sendiri. Nama platform tetap terbaca saat layar dibuka dan tombol unduh tetap terjangkau saat layar diputar.
+- Header tetap sejajar saat pemberitahuan pembaruan muncul.
+- Kolom tautan tetap stabil saat kursor bergerak. Pencarian galeri lebih jelas saat aktif.
+- Semua kartu platform, termasuk Bilibili, terangkat saat kursor lewat di tema terang dan gelap. Tombol logo melayang dihapus.
 
-Windows 64-bit: pilih Skyc_1.8.93_x64-setup.exe. Untuk Windows 32-bit, pilih installer x86.
-Android: pilih Skyc-v1.8.93.apk. APK ini ditandatangani dengan kunci debug CI. Android dapat menolak pembaruan langsung jika tanda tangan instalasi lama berbeda. Cadangkan riwayat sebelum menghapus instalasi lama.
+Windows 64-bit: unduh Skyc_1.8.94_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.8.94_x86-setup.exe.
+Android: unduh Skyc-v1.8.94.apk. APK ditandatangani dengan kunci debug CI. Jika tanda tangan berbeda, Android dapat menolak pembaruan langsung. Cadangkan riwayat sebelum menghapus instalasi lama.

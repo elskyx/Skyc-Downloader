@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Skyc Downloader — Save anything, From anywhere</title>
   <meta name="description" content="Skyc Downloader — Client-side media downloader app for Android, Windows, and CLI with a Mori-inspired theme." />
   <meta name="theme-color" content="#F4F3EE" />
@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=1.8.93" />
+  <link rel="stylesheet" href="css/style.css?v=1.8.94" />
 
   <!-- PDF-Lib for Client-Side Photo-to-PDF compilation -->
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -55,10 +55,10 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </button>
-        <div class="badge-status-pill">
+        <button type="button" class="badge-status-pill" disabled>
           <span class="status-dot-pulse"></span>
-          <span id="headerOtaStatus">Core v1.8.93</span>
-        </div>
+          <span id="headerOtaStatus">Core v1.8.94</span>
+        </button>
       </div>
     </header>
 
@@ -80,16 +80,12 @@
         <div class="home-section">
           <!-- Hero Greeting -->
           <div class="hero-greeting-container">
-            <div class="hero-capability-badge">
-              <span class="pulse-dot"></span>
-              <span>Zero-Cloud Native Engine • 100% Client-Side</span>
-            </div>
             <h1 class="hero-greeting">Save anything, <em>from anywhere.</em></h1>
-            <p class="hero-subtext">Watermark-free videos, photos, and music from 16+ platforms. 100% client-side privacy.</p>
+            <p class="hero-subtext">Download videos, music, and photos from 16+ platforms directly to your device.</p>
           </div>
 
-          <!-- Claude Prompt-Style 3D URL Composer -->
-          <div class="composer-perspective-wrapper" data-spotlight>
+          <!-- URL composer -->
+          <div class="composer-perspective-wrapper">
             <div class="claude-url-composer">
               <div class="composer-input-row">
                 <div class="composer-input-icon">
@@ -98,7 +94,7 @@
                     <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
                   </svg>
                 </div>
-                <textarea id="composerUrlInput" class="composer-textarea" rows="1" placeholder="Paste link from TikTok, Instagram, YouTube, Spotify, X..."></textarea>
+                <textarea id="composerUrlInput" aria-label="Media link" class="composer-textarea" rows="1" placeholder="Paste a media link"></textarea>
               </div>
               
               <div class="composer-controls-row">
@@ -197,10 +193,6 @@
           <!-- Supported Platforms Section (Studio-Grade 2-Column Grid) -->
           <div id="supportedPlatformsSection" class="supported-platforms-section">
             <div class="supported-platforms-header">
-              <div class="supported-platforms-brand-row">
-                <img src="assets/logos/concept-4-sky-capsule.svg" alt="Skyc Logo" class="supported-platforms-skyc-logo" width="18" height="18" />
-                <span class="supported-platforms-brand-name">Skyc Supported Extractors</span>
-              </div>
               <h2 class="supported-platforms-title">SUPPORTED PLATFORMS</h2>
             </div>
 
@@ -255,7 +247,7 @@
                 <span class="platform-card-name">SPOTIFY</span>
               </button>
 
-              <button class="platform-card platform-card-active-style" data-platform="bilibili" title="Bilibili — 1080p Video & Audio Streams">
+              <button class="platform-card" data-platform="bilibili" title="Bilibili — 1080p Video & Audio Streams">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M17.813 4.653h.854c1.51 0 2.769 1.234 2.769 2.75v10.524c0 1.516-1.259 2.75-2.77 2.75H5.334c-1.511 0-2.77-1.234-2.77-2.75V7.403c0-1.516 1.259-2.75 2.77-2.75h.854l-1.332-1.333a.852.852 0 0 1 0-1.205.852.852 0 0 1 1.205 0l2.36 2.36a.85.85 0 0 1 .178.278h7.004a.85.85 0 0 1 .178-.278l2.36-2.36a.852.852 0 0 1 1.205 0 .852.852 0 0 1 0 1.205l-1.332 1.333zM7.747 9.873c-.702 0-1.272.57-1.272 1.273v2.036c0 .703.57 1.273 1.272 1.273.703 0 1.273-.57 1.273-1.273v-2.036c0-.703-.57-1.273-1.273-1.273zm8.506 0c-.703 0-1.273.57-1.273 1.273v2.036c0 .703.57 1.273 1.273 1.273.702 0 1.272-.57 1.272-1.273v-2.036c0-.703-.57-1.273-1.272-1.273z"/>
@@ -384,20 +376,20 @@
 
             <!-- Search & Filter Controls -->
             <div class="gallery-controls-bar">
-              <div class="gallery-search-box">
+              <label class="gallery-search-box">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)">
                   <circle cx="11" cy="11" r="8"/>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
-                <input id="gallerySearchInput" class="gallery-search-input" type="text" placeholder="Search saved media..." />
-              </div>
+                <input id="gallerySearchInput" aria-label="Search saved media" class="gallery-search-input" type="text" placeholder="Search saved media..." />
+              </label>
 
               <div class="gallery-filters-row">
                 <button class="chip-filter active" data-filter="all">All</button>
                 <button class="chip-filter" data-filter="videos">Videos</button>
                 <button class="chip-filter" data-filter="music">Music</button>
                 <button class="chip-filter" data-filter="photos">Photos</button>
-                <button class="chip-filter" data-filter="pdf">PDF Documents</button>
+                <button class="chip-filter" data-filter="pdf">PDF</button>
               </div>
             </div>
           </div>
@@ -421,16 +413,16 @@
           <!-- History Stats Metric Cards -->
           <div class="history-stats-bar">
             <div class="stat-metric-card">
-              <span class="stat-label">Total Downloads</span>
+              <span class="stat-label">Downloads</span>
               <span id="historyStatCount" class="stat-value">0</span>
             </div>
             <div class="stat-metric-card">
-              <span class="stat-label">Total Media Size</span>
+              <span class="stat-label">Size</span>
               <span id="historyStatSize" class="stat-value">0 B</span>
             </div>
             <div class="stat-metric-card">
-              <span class="stat-label">Privacy Mode</span>
-              <span class="stat-value" style="font-size: 0.95rem;">100% Client</span>
+              <span class="stat-label">Privacy</span>
+              <span class="stat-value" style="font-size: 0.95rem;">Local</span>
             </div>
           </div>
 
@@ -459,7 +451,7 @@
                   </div>
                   <div class="settings-row-texts">
                     <span class="settings-row-label">Visual Theme</span>
-                    <span class="settings-row-desc">Claude Warm Parchment or Obsidian Dark</span>
+                    <span class="settings-row-desc">Choose a light or dark theme</span>
                   </div>
                 </div>
                 <div class="segmented-chips-control">
@@ -477,7 +469,7 @@
                   </div>
                   <div class="settings-row-texts">
                     <span class="settings-row-label">Live Background</span>
-                    <span class="settings-row-desc">Canvas particle effects</span>
+                    <span class="settings-row-desc">Choose a background effect</span>
                   </div>
                 </div>
                 <div class="segmented-chips-control">
@@ -546,7 +538,7 @@
                   </div>
                 </div>
                 <div style="display: flex; gap: 0.5rem; width: 100%;">
-                  <input type="url" id="customCobaltInput" placeholder="https://your-cobalt.example.com" style="flex: 1; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem;" />
+                  <input type="url" id="customCobaltInput" aria-label="Custom Cobalt URL" placeholder="https://your-cobalt.example.com" style="flex: 1; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem;" />
                   <button id="saveCobaltBtn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.5rem 0.85rem;">Save</button>
                 </div>
               </div>
@@ -650,7 +642,9 @@
                       <span class="settings-row-label">Skyc Version</span>
                       <span id="settingsUpdateBadge" class="badge badge-success" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">Up to date</span>
                     </div>
-                    <span id="settingsAppVersion" class="settings-row-desc">v1.8.93</span>
+                    <span id="settingsAppVersion" class="settings-row-desc">v1.8.94</span>
+                    <a id="releaseFallback" href="https://github.com/elskyx/Skyc-Downloader/releases/latest" target="_blank" rel="noopener noreferrer" hidden>Open Releases on GitHub</a>
+                    <span id="settingsLinkStatus" class="settings-row-desc" role="status" hidden></span>
                     <span id="settingsLastCheckedTime" class="settings-row-desc" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.15rem;">Last checked: Just now</span>
                   </div>
                 </div>
@@ -776,7 +770,7 @@
                 <span class="platform-card-name">SPOTIFY</span>
               </button>
 
-              <button class="platform-card platform-card-active-style" data-platform="bilibili" title="Bilibili — 1080p Video & Audio Streams">
+              <button class="platform-card" data-platform="bilibili" title="Bilibili — 1080p Video & Audio Streams">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M17.813 4.653h.854c1.51 0 2.769 1.234 2.769 2.75v10.524c0 1.516-1.259 2.75-2.77 2.75H5.334c-1.511 0-2.77-1.234-2.77-2.75V7.403c0-1.516 1.259-2.75 2.77-2.75h.854l-1.332-1.333a.852.852 0 0 1 0-1.205.852.852 0 0 1 1.205 0l2.36 2.36a.85.85 0 0 1 .178.278h7.004a.85.85 0 0 1 .178-.278l2.36-2.36a.852.852 0 0 1 1.205 0 .852.852 0 0 1 0 1.205l-1.332 1.333zM7.747 9.873c-.702 0-1.272.57-1.272 1.273v2.036c0 .703.57 1.273 1.272 1.273.703 0 1.273-.57 1.273-1.273v-2.036c0-.703-.57-1.273-1.273-1.273zm8.506 0c-.703 0-1.273.57-1.273 1.273v2.036c0 .703.57 1.273 1.273 1.273.702 0 1.272-.57 1.272-1.273v-2.036c0-.703-.57-1.273-1.272-1.273z"/>
@@ -928,14 +922,9 @@
       </section>
     </main>
 
-    <!-- Circular Floating Action Button with Official Skyc Capsule Logo (Faithful to User Reference Design) -->
-    <button id="skycLogoFab" class="skyc-logo-fab" title="Skyc Core Engine • Zero-Cloud Downloader" aria-label="Skyc App Logo">
-      <img src="assets/logos/concept-4-sky-capsule.svg" alt="Skyc Logo" class="skyc-fab-logo" width="28" height="28" />
-    </button>
-
     <!-- Bottom Dock Navigation Bar -->
     <nav class="bottom-nav-dock" aria-label="Main Navigation">
-      <button class="nav-tab-btn active" data-tab="home" aria-label="Home">
+      <button class="nav-tab-btn active" aria-current="page" data-tab="home" aria-label="Home">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
           <polyline points="9 22 9 12 15 12 15 22"/>
@@ -1069,10 +1058,10 @@
       <div class="update-modal-body">
         <div class="update-version-row">
           <div class="update-version-meta">
-            <span id="updateModalVersion" class="update-version-tag">v1.8.93</span>
+            <span id="updateModalVersion" class="update-version-tag">v1.8.94</span>
             <span id="updateModalTime" class="update-time-tag">Released just now</span>
           </div>
-          <span id="updateCurrentVersionTag" class="update-current-pill">Current: v1.8.93</span>
+          <span id="updateCurrentVersionTag" class="update-current-pill">Current: v1.8.94</span>
         </div>
 
         <div class="update-changelog-card">
@@ -1094,6 +1083,7 @@
           </svg>
           <span>View on GitHub</span>
         </a>
+        <p id="updateLinkStatus" role="status" hidden></p>
         <button id="updateModalDismissBtn" class="btn btn-ghost" style="font-size: 0.85rem;">Remind Me Later</button>
       </div>
     </div>

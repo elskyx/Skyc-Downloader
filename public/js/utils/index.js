@@ -26,7 +26,7 @@ export function triggerHaptic(type = "light") {
       } else {
         window.Capacitor.Plugins.Haptics.impact({ style: "LIGHT" });
       }
-    } else if (navigator.vibrate) {
+    } else if (navigator.vibrate && navigator.userActivation?.hasBeenActive) {
       if (type === "medium") navigator.vibrate(25);
       else if (type === "heavy" || type === "error") navigator.vibrate([40, 30, 40]);
       else navigator.vibrate(12);

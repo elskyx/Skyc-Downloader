@@ -6,6 +6,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background-color: rgba(20, 20, 19, 0.65);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -13,7 +14,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-normal) var(--ease-smooth);
@@ -31,7 +33,8 @@
   box-shadow: var(--shadow-floating);
   width: 100%;
   max-width: 460px;
-  max-height: 90vh;
+  max-height: 100%;
+  overscroll-behavior: contain;
   overflow-y: auto;
   padding: 1.5rem;
   display: flex;
@@ -200,7 +203,24 @@
   gap: 1.15rem;
 }
 
+#releaseFallback {
+  color: var(--text-primary);
+  text-underline-offset: 3px;
+  padding-block: 0.5rem;
+  font-size: 0.88rem;
+}
+
+#updateLinkStatus, #settingsLinkStatus {
+  margin: 0;
+  text-align: center;
+  font-size: .85rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .update-header-badge-wrap {
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -303,37 +323,21 @@
   margin-top: 0.25rem;
 }
 
-/* Floating Sticky Update Announcement Banner */
+/* Release notice shares the header's content edges. */
 .update-sticky-banner {
-  position: fixed;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 85;
-  width: calc(100% - 28px);
-  max-width: 540px;
-  background-color: var(--bg-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  position: relative;
+  margin: 12px 0 0;
+  width: 100%;
+  padding: 6px 8px 6px 14px;
   border: 1px solid var(--accent-border);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(217, 119, 87, 0.15);
-  border-radius: var(--radius-pill);
-  padding: 0.45rem 0.6rem 0.45rem 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  animation: bannerSlideIn 0.35s var(--ease-spring);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
 }
 
-@keyframes bannerSlideIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -14px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
+@media (prefers-reduced-motion: no-preference) {
+  .update-sticky-banner { animation: bannerSlideIn 180ms ease-out; }
+  @keyframes bannerSlideIn {
+    from { opacity: 0; transform: translateY(-4px); }
   }
 }
 
@@ -418,13 +422,12 @@
 
 .badge-status-pill.clickable {
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
 }
 
 .badge-status-pill.clickable:hover {
   background-color: var(--bg-elevated);
-  border-color: var(--accent-border);
-  transform: translateY(-1px);
+  border-color: var(--accent-primary);
 }
 
 .badge-status-pill.has-update {
@@ -439,3 +442,27 @@
   box-shadow: 0 0 8px var(--accent-primary);
 }
 
+
+@media (pointer: coarse), (max-width: 600px) {
+  .modal-dialog-panel { padding: 1rem; gap: 0.85rem; border-radius: 20px; }
+  .update-modal-body, .update-modal-footer { gap: 0.65rem; }
+  .update-version-row, .update-changelog-card { padding: 0.7rem; }
+  .update-changelog-content { max-height: min(24dvh, 180px); }
+  .update-modal-footer .btn, .update-banner-action-btn { min-height: 44px; }
+  .modal-header-row .btn-icon, .update-banner-close-btn { width: 44px; height: 44px; flex-shrink: 0; }
+}
+
+@media (max-height: 520px) and (min-width: 600px) {
+  .update-modal-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.75fr);
+    max-width: 740px;
+    padding: 0.85rem;
+    gap: 0.75rem;
+  }
+  .update-modal-panel .modal-header-row { grid-column: 1 / -1; }
+  .update-modal-panel .update-header-badge-wrap { flex-direction: row; align-items: center; gap: 0.65rem; }
+  .update-modal-footer { margin: 0; justify-content: center; }
+  .update-version-row { padding: 0.5rem; }
+  .update-changelog-content { max-height: 20dvh; }
+}

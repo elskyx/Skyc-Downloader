@@ -53,8 +53,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const exportHistBtn = document.getElementById("exportHistoryBtn");
   if (exportHistBtn) exportHistBtn.addEventListener("click", exportHistoryJson);
 
-  // 7. 21st.dev Mouse Spotlight & 3D Tilt Motion
-  safeInit("spotlightMotion", initSpotlightAnd3DTilt);
+  // 7. Platform shortcuts
+  safeInit("platformInteractions", initPlatformInteractions);
 
   // 8. Header Theme Toggle Switcher
   safeInit("headerThemeToggle", initHeaderThemeToggle);
@@ -91,52 +91,13 @@ function initHeaderThemeToggle() {
   });
 }
 
-function initSpotlightAnd3DTilt() {
-  const spotlightElements = document.querySelectorAll("[data-spotlight], .claude-url-composer, .claude-card");
-
-  spotlightElements.forEach((el) => {
-    el.addEventListener("mousemove", (e) => {
-      const rect = el.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      el.style.setProperty("--mouse-x", `${x}px`);
-      el.style.setProperty("--mouse-y", `${y}px`);
-
-      // 3D perspective tilt on desktop viewport
-      if (window.innerWidth > 768 && el.classList.contains("claude-url-composer")) {
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-        const rotateX = ((y - centerY) / centerY) * -3;
-        const rotateY = ((x - centerX) / centerX) * 3;
-        el.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(4px)`;
-      }
-    });
-
-    el.addEventListener("mouseleave", () => {
-      if (el.classList.contains("claude-url-composer")) {
-        el.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px)";
-      }
-    });
-  });
-
-  // Clicking platform cards or pills gives instant tactile feedback, updates active card style, and focuses input
+function initPlatformInteractions() {
+  // Clicking platform cards or pills gives instant tactile feedback, and focuses input
   const platformElements = document.querySelectorAll(".platform-card, .platform-pill");
   const composerInput = document.getElementById("composerUrlInput");
   platformElements.forEach((item) => {
     item.addEventListener("click", () => {
-      const platformKey = item.getAttribute("data-platform");
       const name = item.querySelector(".platform-card-name")?.textContent || item.querySelector("span")?.textContent || item.textContent.trim();
-
-      // Dynamic Active Style: remove from all cards and assign to selected platform
-      if (platformKey) {
-        document.querySelectorAll(".platform-card").forEach((card) => {
-          if (card.getAttribute("data-platform") === platformKey) {
-            card.classList.add("platform-card-active-style");
-          } else {
-            card.classList.remove("platform-card-active-style");
-          }
-        });
-      }
 
       // If clicked from another view (e.g. Platforms view), switch to home tab
       const homeTab = document.querySelector('.nav-tab-btn[data-tab="home"]');
@@ -158,32 +119,10 @@ function initSpotlightAnd3DTilt() {
       // Scroll composer into view
       const composerWrapper = document.querySelector(".composer-perspective-wrapper");
       if (composerWrapper) {
-        composerWrapper.scrollIntoView({ behavior: "smooth", block: "center" });
+        composerWrapper.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
       }
     });
   });
-
-  // Circular Floating Action Button with Official Skyc Capsule Logo (Reference Design)
-  const logoFab = document.getElementById("skycLogoFab");
-  if (logoFab) {
-    logoFab.addEventListener("click", () => {
-      triggerHaptic("medium");
-      showToast("Skyc Core Engine • 16+ Zero-Cloud Extractors", "info");
-      logoFab.classList.add("is-spinning");
-      setTimeout(() => logoFab.classList.remove("is-spinning"), 600);
-
-      const homeTab = document.querySelector('.nav-tab-btn[data-tab="home"]');
-      const homeView = document.getElementById("view-home");
-      if (homeView && !homeView.classList.contains("active") && homeTab) {
-        homeTab.click();
-      }
-
-      const platformsSec = document.getElementById("supportedPlatformsSection");
-      if (platformsSec) {
-        platformsSec.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-    });
-  }
 }
 
 function initNavigationRouter() {
@@ -206,10 +145,16 @@ function initNavigationRouter() {
   });
 
   function switchView(target) {
-    tabs.forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === target));
+    tabs.forEach((tab) => {
+      const current = tab.dataset.tab === target;
+      tab.classList.toggle("active", current);
+      if (current) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
     pages.forEach((p) => p.classList.toggle("active", p.id === `view-${target}`));
     triggerHaptic("light");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector(".views-container").scrollTop = 0;
+    document.body.scrollTop = 0;
   }
 }
 

@@ -1,6 +1,7 @@
 package com.skyc.downloader;
 
 import android.content.Context;
+import android.content.Intent;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
@@ -41,6 +42,26 @@ public class MainActivity extends BridgeActivity {
 
         public SkycHttpBridge(Context context) {
             this.context = context;
+        }
+
+        // Only the app's own releases and commit notices may leave the WebView.
+        @JavascriptInterface
+        public boolean openReleaseUrl(String url) {
+            final String repo = "https://github.com/elskyx/Skyc-Downloader";
+            if (url == null || !url.startsWith(repo)) return false;
+            String path = url.substring(repo.length());
+            if (!path.isEmpty() && !path.matches(
+                    "/releases(/latest|/tag/v[0-9.]+|/download/v[0-9.]+/Skyc-v[0-9.]+[.]apk)?"
+                    + "|/commit/[a-fA-F0-9]+|/commits/main")) return false;
+
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
+                context.startActivity(intent);
+                return true;
+            } catch (RuntimeException unavailable) {
+                return false;
+            }
         }
 
         @JavascriptInterface

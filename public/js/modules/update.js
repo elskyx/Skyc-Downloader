@@ -8,7 +8,7 @@ import { showToast, triggerHaptic, formatRelativeTime } from "../utils/index.js"
 import { activeScraperVersion } from "../scrapers/index.js";
 import { checkOtaScraperUpdate } from "./updateScrapers.js";
 
-export const APP_CURRENT_VERSION = "1.8.93";
+export const APP_CURRENT_VERSION = "1.8.94";
 export const APP_BUILD_COMMIT = document.documentElement.dataset.build || "";
 export const GITHUB_REPO = "elskyx/Skyc-Downloader";
 export const GITHUB_RELEASES_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest";
@@ -16,6 +16,7 @@ export const GITHUB_COMMITS_API = "https://api.github.com/repos/elskyx/Skyc-Down
 export const SCRAPER_MANIFEST_URL = "https://raw.githubusercontent.com/elskyx/Skyc-Downloader/main/public/scrapers-version.json";
 
 let activeUpdateInfo = null;
+let releaseCheckFailed = false;
 
 /**
  * Initializes the update notification system
@@ -26,7 +27,7 @@ export function initUpdateSystem() {
 
   const noticeKey = "skyc_last_version_notice";
   if (localStorage.getItem(noticeKey) !== APP_CURRENT_VERSION) {
-    showToast(`Skyc v${APP_CURRENT_VERSION} · Local playback, safer downloads and verified scraper updates.`, "info");
+    showToast(`Skyc v${APP_CURRENT_VERSION} · Updated release links, search and header.`, "info");
     localStorage.setItem(noticeKey, APP_CURRENT_VERSION);
   }
 
@@ -95,6 +96,7 @@ export async function checkForAppUpdates({ manual = false } = {}) {
     }
 
     if (!releaseData?.tag_name) throw new Error("Could not verify the latest release");
+    releaseCheckFailed = false;
     if (releaseData && releaseData.tag_name) {
       const latestTag = releaseData.tag_name.replace(/^v/, "").trim();
       if (isVersionGreater(latestTag, APP_CURRENT_VERSION)) {
@@ -197,9 +199,11 @@ export async function checkForAppUpdates({ manual = false } = {}) {
     handleNoUpdate(manual);
     return { updateAvailable: false };
   } catch (err) {
-    console.error("[Skyc Update] Check error:", err);
+    releaseCheckFailed = true;
+    updateSettingsViewStatus();
+    console.warn("[Skyc Update] Check error:", err);
     if (manual) {
-      showToast("Unable to check for updates right now.", "warning");
+      showToast("Check failed. Open Releases in Settings to check manually.", "warning");
     }
     return { error: err.message };
   }
@@ -264,6 +268,7 @@ function handleNoUpdate(manual) {
     const wrap = pill.closest(".badge-status-pill");
     if (wrap) {
       wrap.classList.remove("has-update", "clickable");
+      wrap.disabled = true;
       wrap.onclick = null;
     }
   }
@@ -283,9 +288,33 @@ function handleNoUpdate(manual) {
   }
 }
 
-/**
- * Displays the rich Update Notification Modal
- */
+// WebViews need an explicit handoff to the system browser.
+function bindReleaseLink(link, url, statusId = "updateLinkStatus") {
+  const repo = `https://github.com/${GITHUB_REPO}`;
+  const target = typeof url === "string" && url.startsWith(repo + "/") ? url : repo;
+  link.href = target;
+  link.onclick = async (event) => {
+    const tauri = window.__TAURI__;
+    const android = window.SkycNativeHttp;
+    if (!tauri && !android?.openReleaseUrl) return;
+    event.preventDefault();
+    const status = document.getElementById(statusId);
+    status.hidden = false;
+    status.textContent = "Opening browser…";
+    try {
+      if (tauri) {
+        await tauri.core.invoke("plugin:opener|open_url", { url: target });
+      } else if (!android.openReleaseUrl(target)) {
+        throw new Error("Could not open Android browser");
+      }
+      status.textContent = "Opened in your browser.";
+    } catch (error) {
+      console.warn("[Skyc Update] Browser launch failed:", error);
+      status.textContent = "Copy this link into your browser: " + target;
+    }
+  };
+}
+
 export function showUpdateModal(info = activeUpdateInfo) {
   if (!info) return;
   activeUpdateInfo = info;
@@ -323,22 +352,27 @@ export function showUpdateModal(info = activeUpdateInfo) {
 
   if (dlBtn && dlText) {
     dlText.textContent = info.downloadLabel || "Download Update";
-    dlBtn.href = info.downloadUrl || info.releaseUrl || "#";
-    dlBtn.onclick = (e) => {
-      if (info.downloadUrl === "#apply-scraper") {
+    if (info.downloadUrl === "#apply-scraper") {
+      dlBtn.href = "#apply-scraper";
+      dlBtn.onclick = (e) => {
         e.preventDefault();
         closeUpdateModal(false);
         checkOtaScraperUpdate(true);
-      }
-    };
+      };
+    } else {
+      bindReleaseLink(dlBtn, info.downloadUrl || info.releaseUrl);
+    }
   }
 
   if (ghBtn) {
-    ghBtn.href = info.releaseUrl || `https://github.com/${GITHUB_REPO}`;
+    bindReleaseLink(ghBtn, info.releaseUrl);
   }
 
+  document.getElementById("updateLinkStatus").hidden = true;
   modal.classList.add("active");
   modal.setAttribute("aria-hidden", "false");
+  modal.querySelector(".update-modal-panel").scrollTop = 0;
+  notesEl.scrollTop = 0;
 }
 
 /**
@@ -348,6 +382,7 @@ export function closeUpdateModal(dismissForSession = false) {
   const modal = document.getElementById("updateModal");
   if (!modal) return;
 
+  if (modal.contains(document.activeElement)) document.activeElement.blur();
   modal.classList.remove("active");
   modal.setAttribute("aria-hidden", "true");
 
@@ -446,8 +481,9 @@ function updateHeaderStatusPill(info) {
   const wrap = pill.closest(".badge-status-pill");
   if (!wrap) return;
 
+  wrap.disabled = false;
   wrap.classList.add("has-update", "clickable");
-  pill.textContent = `⚡ Update: ${info.version}`;
+  pill.textContent = `Update ${info.version}`;
   wrap.title = `Click to view details for ${info.title}`;
   wrap.onclick = () => {
     showUpdateModal(info);
@@ -477,6 +513,13 @@ export function updateSettingsViewStatus(info = activeUpdateInfo) {
     versionDesc.textContent = `v${APP_CURRENT_VERSION} (Build ${APP_BUILD_COMMIT})`;
   }
 
+  const fallback = document.getElementById("releaseFallback");
+  if (fallback) {
+    fallback.hidden = !releaseCheckFailed;
+    if (releaseCheckFailed) bindReleaseLink(fallback, fallback.href, "settingsLinkStatus");
+    document.getElementById("settingsLinkStatus").hidden = true;
+  }
+
   if (badgeWrap) {
     if (info) {
       badgeWrap.className = "badge badge-terracotta";
@@ -485,8 +528,8 @@ export function updateSettingsViewStatus(info = activeUpdateInfo) {
       badgeWrap.style.cursor = "pointer";
       badgeWrap.onclick = () => showUpdateModal(info);
     } else {
-      badgeWrap.className = "badge badge-success";
-      badgeWrap.textContent = "Up to date";
+      badgeWrap.className = releaseCheckFailed ? "badge" : "badge badge-success";
+      badgeWrap.textContent = releaseCheckFailed ? "Check failed" : "Up to date";
       badgeWrap.style.display = "inline-flex";
       badgeWrap.style.cursor = "default";
       badgeWrap.onclick = null;
@@ -562,7 +605,7 @@ function cleanChangelog(raw) {
 }
 
 /**
- * Compares two semantic version strings (e.g. 1.8.92 > 1.8.92)
+ * Compares two semantic version strings (e.g. 1.8.94 > 1.8.93)
  */
 export function isVersionGreater(latest, current) {
   if (!latest || !current) return false;

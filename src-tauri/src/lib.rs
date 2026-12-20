@@ -230,6 +230,11 @@ async fn stream_to_disk(
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             tauri_http_request,
             save_media_file,

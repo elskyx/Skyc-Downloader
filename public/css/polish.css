@@ -2,48 +2,14 @@
    Layout fixes for desktop + Android. Loaded last so it wins over the
    component files without editing them. */
 
-/* ---------- 1. Sticky header must not be swallowed by the update banner ---------- */
-.app-header {
-  top: 0;
-  z-index: 40;
-}
-
-/* The banner used to be position:fixed at top:14px and sat on top of the
-   sticky header. Keep it in flow, right under the header, so it can never
-   cover the brand row again. */
-.update-sticky-banner {
-  position: relative;
-  top: auto;
-  z-index: 30;
-  margin: 0 auto 0.85rem;
-  max-width: min(660px, calc(100% - 1.5rem));
-  padding: 0.4rem 0.5rem 0.4rem 0.85rem;
-}
-
-.update-sticky-banner .update-banner-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.update-sticky-banner .update-banner-action-btn,
-.update-sticky-banner .update-banner-close-btn {
-  flex-shrink: 0;
-}
-
-/* In-flow banner: no header offset needed. */
-body.has-update-banner .app-header {
-  padding-top: 0;
-}
-
+/* Compact update notice on small screens */
 @media (max-width: 640px) {
-  .update-sticky-banner {
-    margin-top: 0.4rem;
-    width: calc(100% - 1rem);
-    border-radius: var(--radius-md);
-  }
+  .update-sticky-banner { margin-top: 8px; }
+  .update-banner-content { min-width: 0; gap: 6px; }
+  .update-sticky-banner .update-banner-text strong { display: none; }
   .update-sticky-banner .update-banner-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-size: 0.76rem;
   }
   .update-sticky-banner .update-banner-action-btn {
@@ -79,146 +45,122 @@ body.has-update-banner .app-header {
 
 .header-actions {
   flex-wrap: nowrap;
-  min-width: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 680px) {
+  .brand-tag { display: none; }
 }
 
 @media (max-width: 520px) {
-  /* The OTA badge duplicates the banner text, drop it on phones. */
-  .badge-status-pill,
-  .header-actions .badge-status-pill.has-update {
-    display: none !important;
-  }
-  .brand-tag {
-    display: none;
-  }
+  .header-actions .badge-status-pill:not(.has-update) { display: none; }
+  .brand-title { font-size: 1.25rem; }
+  .header-actions { gap: 6px; }
+  .badge-status-pill { padding-inline: 10px; letter-spacing: 0; }
 }
 
-@media (max-width: 360px) {
-  .brand-title {
-    font-size: 0.95rem;
-  }
+@media (max-width: 320px) {
+  .app-header, .brand-mark { gap: 6px; }
+  .badge-status-pill.has-update { padding-inline: 6px; }
+  .stat-label { font-size: 0.68rem; }
 }
 
-/* ---------- 3. Bottom dock must not sit on top of content ---------- */
+@media (max-width: 420px) {
+  .brand-mark:has(+ .header-actions .has-update) .brand-title { font-size: 0; }
+  .brand-mark:has(+ .header-actions .has-update) .brand-title::before { content: "Skyc"; font-size: 1.4rem; }
+}
+
+/* Scroll only the current view, keeping controls clear of the dock. */
 .app-viewport {
-  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  --gutter: clamp(14px, 4vw, 32px);
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0 max(var(--gutter), env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(var(--gutter), env(safe-area-inset-left));
 }
-
+.app-header, .update-sticky-banner, .bottom-nav-dock { flex-shrink: 0; }
+.app-header { padding-block: calc(8px + env(safe-area-inset-top)) 8px; }
+.header-icon-btn { width: 44px; height: 44px; }
+.badge-status-pill.has-update { min-height: 44px; }
+.views-container {
+  min-height: 0;
+  width: auto;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 0 var(--gutter) 1rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 1rem;
+}
 .bottom-nav-dock {
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  max-width: calc(100vw - 1.5rem);
-  overflow-x: auto;
-  scrollbar-width: none;
+  position: static;
+  transform: none;
+  transition: none;
+  margin: 0.5rem auto;
+  padding: 4px;
+  max-width: 100%;
+  width: min(100%, 500px);
+  gap: 2px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+.nav-tab-btn {
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid transparent;
 }
 
-.bottom-nav-dock::-webkit-scrollbar {
-  display: none;
-}
-
-@media (max-width: 480px) {
-  .app-viewport {
-    padding-left: 1rem;
-    padding-right: 1rem;
-    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
-  }
-  .bottom-nav-dock {
-    bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
-    gap: 0.15rem;
-    padding: 0.35rem;
-  }
+@media (max-width: 540px) {
+  .bottom-nav-dock { border-radius: 22px; }
   .nav-tab-btn {
-    padding: 0.6rem 0.7rem;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.72rem;
+    border-radius: 17px;
   }
+  .nav-tab-btn span:not(.nav-notification-dot) { display: inline; }
+  .nav-notification-dot { right: 20%; }
 }
 
-/* ---------- 4. Floating logo button: desktop-only decoration ---------- */
-.skyc-logo-fab {
-  bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
-  left: 1rem;
-  width: 46px;
-  height: 46px;
-  z-index: 45;
-}
-
-/* On phones it lands on top of the platform grid. The header already carries
-   the same mark, so drop it entirely below tablet width. */
-@media (max-width: 768px) {
-  .skyc-logo-fab {
-    display: none !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .skyc-fab-logo {
-    width: 22px;
-    height: 22px;
-  }
-}
-
-/* ---------- 5. Platform grid: no overflow, even columns ---------- */
-.supported-platforms-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  width: 100%;
-  min-width: 0;
-}
-
-@media (min-width: 720px) {
-  .supported-platforms-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+@media (max-height: 520px) {
+  .app-header { min-height: 0; padding-block: calc(4px + env(safe-area-inset-top)) 4px; }
+  .bottom-nav-dock { margin-block: 4px; }
+  .update-sticky-banner { display: none !important; }
 }
 
 @media (max-width: 600px) {
-  .supported-platforms-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+  .settings-row { gap: 0.75rem; padding: 0.9rem; }
+  .settings-row-left, .settings-row-texts { min-width: 0; overflow-wrap: anywhere; }
+  .settings-row:has(> .segmented-chips-control, > .btn, > .badge) {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .platform-card-name {
-    font-size: 0.72rem;
-    letter-spacing: 0.02em;
-  }
-  .platform-card {
-    padding: 0.75rem 0.6rem;
-    min-width: 0;
-  }
-}
-
-.platform-card {
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* The reference-style border on bilibili looked like a stuck focus ring. */
-.platform-card.platform-card-active-style {
-  box-shadow: none;
-  transform: none;
-  border-color: var(--border-subtle);
-}
-
-.platform-card.platform-card-active-style:hover {
-  box-shadow: 4px 4px 0 var(--accent-primary);
-  transform: translate(-2px, -2px);
-}
-
-/* ---------- 6. Settings / segmented chips on narrow screens ---------- */
-@media (max-width: 480px) {
-  .segmented-chips-control {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-  }
-  .segmented-chip-btn {
-    flex-shrink: 0;
-    padding: 0.45rem 0.7rem;
-    font-size: 0.8rem;
+  .settings-row-texts > div { flex-wrap: wrap; }
+  .settings-row > .badge { align-self: flex-start; }
+  #customCobaltInput { min-width: 0; }
+  .segmented-chip-btn { flex: 1; min-height: 44px; padding: 0.35rem; }
+  .settings-row .btn, .history-header-row .btn { min-height: 44px; }
+  .gallery-search-input { font-size: 1rem; }
+  .gallery-filters-row { flex-wrap: wrap; gap: 4px; }
+  .chip-filter {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.35rem;
+    font-size: 0.78rem;
   }
 }
+@media (max-width: 450px) {
+  .history-header-row { flex-direction: column; align-items: stretch; gap: 0.6rem; }
+  .history-header-row .btn { flex: 1; white-space: nowrap; }
+  .history-stats-bar { gap: 6px; }
+  .stat-metric-card { padding: 0.65rem 0.4rem; min-width: 0; text-align: center; }
+  .stat-value { font-size: 0.95rem; overflow-wrap: anywhere; }
+}
 
-/* ---------- 7. Forms and inputs never overflow the viewport ---------- */
+/* Forms and inputs */
 input,
 select,
 textarea,
@@ -231,13 +173,10 @@ button {
   max-width: min(720px, calc(100vw - 1.5rem));
 }
 
-/* ---------- 8. Desktop: wider comfortable reading column ---------- */
+/* Desktop reading width */
 @media (min-width: 1024px) {
   .app-viewport {
     max-width: 1080px;
-  }
-  .supported-platforms-section {
-    max-width: 720px;
   }
 }
 
@@ -245,4 +184,16 @@ button {
   .app-viewport {
     max-width: 1200px;
   }
+}
+
+
+.gallery-search-input::placeholder { color: var(--text-secondary); }
+:root:not([data-theme="dark"]) :is(.badge-status-pill.has-update, .nav-tab-btn.active, .nav-tab-btn.active svg, .segmented-chip-btn.active, .stat-value, .update-version-tag) { color: var(--accent-ink); }
+:root:not([data-theme="dark"]) :is(.update-banner-action-btn, .composer-submit-btn, .update-modal-footer .btn-primary, .chip-filter.active) {
+  background: var(--accent-button);
+}
+@media (prefers-reduced-motion: reduce) {
+  .claude-url-composer, .gallery-search-box, .header-icon-btn, .badge-status-pill { transition: none; }
+  .status-dot-pulse, .update-banner-pulse, .nav-notification-dot, .view-page, .supported-platforms-section { animation: none; }
+  .modal-backdrop-overlay, .modal-dialog-panel, .nav-tab-btn, .nav-tab-btn svg, .composer-submit-btn, .composer-submit-btn::after { transition: none; }
 }

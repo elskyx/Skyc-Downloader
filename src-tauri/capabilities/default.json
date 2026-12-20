@@ -7,6 +7,12 @@
   ],
   "permissions": [
     "core:default",
-    "opener:default"
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/elskyx/Skyc-Downloader" },
+        { "url": "https://github.com/elskyx/Skyc-Downloader/*" }
+      ]
+    }
   ]
 }

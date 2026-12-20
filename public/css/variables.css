@@ -16,6 +16,8 @@
 
   /* Terracotta Core Accent */
   --accent-primary: #D97757;
+  --accent-ink: #963F24;
+  --accent-button: #AC492B;
   --accent-hover: #C6613F;
   --accent-subtle: rgba(217, 119, 87, 0.12);
   --accent-border: rgba(217, 119, 87, 0.35);

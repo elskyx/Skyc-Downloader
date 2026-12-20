@@ -40,6 +40,9 @@
 }
 
 .gallery-search-box {
+  min-height: 46px;
+  cursor: text;
+  transition: border-color 180ms ease-out, box-shadow 180ms ease-out;
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -51,6 +54,7 @@
 }
 
 .gallery-search-input {
+  min-width: 0;
   flex: 1;
   background: transparent;
   border: none;
