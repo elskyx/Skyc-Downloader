@@ -23,14 +23,14 @@ import unittest
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-TARGET_VERSION = "1.8.94"
-TARGET_TAG = "v1.8.94"
+TARGET_VERSION = "1.8.95"
+TARGET_TAG = "v1.8.95"
 
 class TestTier2Versions(unittest.TestCase):
     """Verifies that every project component declares the target version."""
 
     def test_01_root_package_json(self):
-        """Verifies root package.json specifies version 1.8.94."""
+        """Verifies root package.json specifies version 1.8.95."""
         path = PROJECT_ROOT / "package.json"
         self.assertTrue(path.exists(), f"Missing {path}")
         with open(path, "r", encoding="utf-8") as f:
@@ -39,7 +39,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"package.json version is '{data.get('version')}', expected '{TARGET_VERSION}'")
 
     def test_02_cli_package_json(self):
-        """Verifies cli/package.json specifies version 1.8.94."""
+        """Verifies cli/package.json specifies version 1.8.95."""
         path = PROJECT_ROOT / "cli" / "package.json"
         self.assertTrue(path.exists(), f"Missing {path}")
         with open(path, "r", encoding="utf-8") as f:
@@ -48,7 +48,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"cli/package.json version is '{data.get('version')}', expected '{TARGET_VERSION}'")
 
     def test_03_cli_index_js(self):
-        """Verifies cli/index.js defines CLI_VERSION = '1.8.94'."""
+        """Verifies cli/index.js defines CLI_VERSION = '1.8.95'."""
         path = PROJECT_ROOT / "cli" / "index.js"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -58,7 +58,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"cli/index.js CLI_VERSION is '{match.group(1)}', expected '{TARGET_VERSION}'")
 
     def test_04_tauri_conf_json(self):
-        """Verifies src-tauri/tauri.conf.json specifies version 1.8.94."""
+        """Verifies src-tauri/tauri.conf.json specifies version 1.8.95."""
         path = PROJECT_ROOT / "src-tauri" / "tauri.conf.json"
         self.assertTrue(path.exists(), f"Missing {path}")
         with open(path, "r", encoding="utf-8") as f:
@@ -68,7 +68,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"src-tauri/tauri.conf.json version is '{version}', expected '{TARGET_VERSION}'")
 
     def test_05_cargo_toml(self):
-        """Verifies src-tauri/Cargo.toml specifies version 1.8.94."""
+        """Verifies src-tauri/Cargo.toml specifies version 1.8.95."""
         path = PROJECT_ROOT / "src-tauri" / "Cargo.toml"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -78,7 +78,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"src-tauri/Cargo.toml version is '{match.group(1)}', expected '{TARGET_VERSION}'")
 
     def test_06_public_index_html(self):
-        """Verifies public/index.html header OTA status, settings modal, and update tag reflect v1.8.94."""
+        """Verifies public/index.html header OTA status, settings modal, and update tag reflect v1.8.95."""
         path = PROJECT_ROOT / "public" / "index.html"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -102,7 +102,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"public/index.html updateCurrentVersionTag is 'v{update_match.group(1)}', expected '{TARGET_TAG}'")
 
     def test_07_public_update_module_js(self):
-        """Verifies public/js/modules/update.js exports APP_CURRENT_VERSION = '1.8.94'."""
+        """Verifies public/js/modules/update.js exports APP_CURRENT_VERSION = '1.8.95'."""
         path = PROJECT_ROOT / "public" / "js" / "modules" / "update.js"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -112,7 +112,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"update.js APP_CURRENT_VERSION is '{match.group(1)}', expected '{TARGET_VERSION}'")
 
     def test_08_landing_index_html(self):
-        """Verifies landing/index.html softwareVersion, badges, and release links reflect v1.8.94."""
+        """Verifies landing/index.html softwareVersion, badges, and release links reflect v1.8.95."""
         path = PROJECT_ROOT / "landing" / "index.html"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -133,7 +133,7 @@ class TestTier2Versions(unittest.TestCase):
                       f"landing/index.html missing download link for Skyc_{TARGET_VERSION}_x64-setup.exe")
 
     def test_09_landing_script_js(self):
-        """Verifies landing/script.js defines currentVersion = '1.8.94'."""
+        """Verifies landing/script.js defines currentVersion = '1.8.95'."""
         path = PROJECT_ROOT / "landing" / "script.js"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -143,7 +143,7 @@ class TestTier2Versions(unittest.TestCase):
                          f"landing/script.js currentVersion is '{match.group(1)}', expected '{TARGET_VERSION}'")
 
     def test_10_components_ui(self):
-        """Verifies components/ui/demo.tsx and components/ui/navigation-menu-4.tsx reflect v1.8.94."""
+        """Verifies components/ui/demo.tsx and components/ui/navigation-menu-4.tsx reflect v1.8.95."""
         demo_path = PROJECT_ROOT / "components" / "ui" / "demo.tsx"
         self.assertTrue(demo_path.exists(), f"Missing {demo_path}")
         demo_content = demo_path.read_text(encoding="utf-8")
@@ -157,7 +157,7 @@ class TestTier2Versions(unittest.TestCase):
                       f"components/ui/navigation-menu-4.tsx does not contain 'v{TARGET_VERSION}'")
 
     def test_11_readme_md(self):
-        """Verifies README.md version badge and download tables specify v1.8.94."""
+        """Verifies README.md version badge and download tables specify v1.8.95."""
         path = PROJECT_ROOT / "README.md"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")
@@ -169,7 +169,7 @@ class TestTier2Versions(unittest.TestCase):
                       f"README.md does not contain Skyc_{TARGET_VERSION}_x64-setup.exe")
 
     def test_12_android_build_gradle(self):
-        """Verifies android/app/build.gradle specifies versionName '1.8.94'."""
+        """Verifies android/app/build.gradle specifies versionName '1.8.95'."""
         path = PROJECT_ROOT / "android" / "app" / "build.gradle"
         self.assertTrue(path.exists(), f"Missing {path}")
         content = path.read_text(encoding="utf-8")

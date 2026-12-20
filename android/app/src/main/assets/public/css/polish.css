@@ -188,7 +188,7 @@ button {
 
 
 .gallery-search-input::placeholder { color: var(--text-secondary); }
-:root:not([data-theme="dark"]) :is(.brand-tag, .badge-status-pill.has-update, .nav-tab-btn.active, .nav-tab-btn.active svg, .segmented-chip-btn.active, .stat-value, .update-version-tag) { color: var(--accent-ink); }
+:root:not([data-theme="dark"]) :is(.badge-status-pill.has-update, .nav-tab-btn.active, .nav-tab-btn.active svg, .segmented-chip-btn.active, .stat-value, .update-version-tag) { color: var(--accent-ink); }
 :root:not([data-theme="dark"]) :is(.update-banner-action-btn, .composer-submit-btn, .update-modal-footer .btn-primary, .chip-filter.active) {
   background: var(--accent-button);
 }

@@ -922,7 +922,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!release || !release.tag_name) return;
 
       const latestTag = release.tag_name.replace(/^v/, "").trim();
-      const currentVersion = "1.8.94";
+      const currentVersion = "1.8.95";
 
       const isGreater = (latest, current) => {
         const l = latest.split(".").map(Number);

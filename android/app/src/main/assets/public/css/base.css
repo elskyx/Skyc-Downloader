@@ -56,7 +56,7 @@ html, body {
   margin: 0 auto;
 }
 
-/* Top App Header (Claude Glassmorphic Bar) */
+/* Top App Header: sits on the page canvas, with no surface of its own */
 .app-header {
   display: flex;
   align-items: center;
@@ -65,11 +65,21 @@ html, body {
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: var(--bg-glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border-subtle);
-  transition: border-color var(--duration-fast);
+}
+
+/* Full-window backdrop in the page colour. Invisible at rest; scrolled content
+   dissolves under it. A mask (not a gradient) lets the colour transition in
+   step with the body on theme change. */
+.app-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw) -12px;
+  background-color: var(--bg-primary);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  pointer-events: none;
+  transition: background-color var(--duration-normal) var(--ease-smooth);
 }
 
 .brand-mark {
@@ -84,21 +94,7 @@ html, body {
 .brand-logo-icon {
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  transition: transform var(--duration-fast) var(--ease-spring), border-color var(--duration-fast);
-}
-
-.brand-mark:hover .brand-logo-icon {
-
-  border-color: rgba(217, 119, 87, 0.5);
 }
 
 .brand-logo-icon img,
@@ -111,7 +107,7 @@ html, body {
 
 .brand-text-group {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.75rem;
 }
 
@@ -121,20 +117,14 @@ html, body {
   font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--text-primary);
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .brand-tag {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  background: var(--accent-subtle);
-  color: var(--accent-primary);
-  padding: 0.18rem 0.5rem;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  text-transform: uppercase;
-  border: 1px solid rgba(217, 119, 87, 0.25);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .header-actions {
@@ -153,15 +143,25 @@ html, body {
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   padding: 0.35rem 0.75rem;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-surface);
+  background-color: transparent;
   color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid transparent;
+}
+
+/* The version is plain text until an update makes it clickable;
+   .has-update (modals.css) then gives it the pill shape. */
+.badge-status-pill:not(.has-update) {
+  padding-inline: 0;
+}
+
+.badge-status-pill:not(.has-update) .status-dot-pulse {
+  animation: none;
+  box-shadow: none;
 }
 
 .status-dot-pulse {
@@ -186,15 +186,16 @@ html, body {
   min-width: 36px;
   min-height: 36px;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background-color: transparent;
+  border: 0;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth);
   padding: 0;
 }
 
@@ -202,15 +203,23 @@ html, body {
 .header-icon-btn:hover {
   color: var(--text-primary);
   background-color: var(--bg-elevated);
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
+}
+
+.btn-header-action:active,
+.header-icon-btn:active {
+  background-color: var(--border-subtle);
 }
 
 .btn-header-action svg,
 .header-icon-btn svg {
-  width: 17px;
-  height: 17px;
-  transition: transform var(--duration-fast);
+  width: 18px;
+  height: 18px;
+}
+
+/* On phones the version is hidden, so the icon (not its 44px touch area)
+   lines up with the content edge. */
+@media (max-width: 520px) {
+  .header-actions:not(:has(.has-update)) { margin-right: -13px; }
 }
 
 /* Theme Icons Toggle */
