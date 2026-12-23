@@ -8,7 +8,7 @@ import { showToast, triggerHaptic, formatRelativeTime } from "../utils/index.js"
 import { activeScraperVersion } from "../scrapers/index.js";
 import { checkOtaScraperUpdate } from "./updateScrapers.js";
 
-export const APP_CURRENT_VERSION = "1.8.95";
+export const APP_CURRENT_VERSION = "1.8.96";
 export const APP_BUILD_COMMIT = document.documentElement.dataset.build || "";
 export const GITHUB_REPO = "elskyx/Skyc-Downloader";
 export const GITHUB_RELEASES_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest";
@@ -27,7 +27,7 @@ export function initUpdateSystem() {
 
   const noticeKey = "skyc_last_version_notice";
   if (localStorage.getItem(noticeKey) !== APP_CURRENT_VERSION) {
-    showToast(`Skyc v${APP_CURRENT_VERSION} · Updated release links, search and header.`, "info");
+    showToast(`Skyc v${APP_CURRENT_VERSION} · Downloads repaired, and every file is checked before saving.`, "info");
     localStorage.setItem(noticeKey, APP_CURRENT_VERSION);
   }
 
@@ -605,7 +605,7 @@ function cleanChangelog(raw) {
 }
 
 /**
- * Compares two semantic version strings (e.g. 1.8.95 > 1.8.94)
+ * Compares two semantic version strings (e.g. 1.8.96 > 1.8.95)
  */
 export function isVersionGreater(latest, current) {
   if (!latest || !current) return false;
