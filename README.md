@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License">
 </p>
 
-Simpan dan unduh video tanpa tanda air (*no watermark*), foto resolusi tinggi, serta audio MP3 dari 16 platform langsung dari perangkat **Android**, **Windows Desktop**, maupun **Terminal CLI** Anda. Dirancang dengan antarmuka hangat bergaya **Claude**, tanpa akun, tanpa iklan, dan berjalan 100% di sisi klien (*client-side*).
+Simpan dan unduh video tanpa tanda air (*no watermark*), foto resolusi tinggi, serta audio MP3 dari 16 platform langsung dari perangkat **Android**, **Windows Desktop**, maupun **Terminal CLI** Anda. Dirancang dengan antarmuka hangat bergaya **Claude**, tanpa akun, tanpa iklan, dan berjalan di sisi klien (*client-side*).
 
 ---
 
@@ -77,7 +77,7 @@ skyc
 
 ## ✨ Fitur Utama
 
-- **Dukungan 16+ Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote (Xiaohongshu), Reddit, dan TeraBox. Lagu penuh di Spotify dan Apple Music dilindungi DRM, jadi dari keduanya Skyc hanya menyimpan cuplikan resmi sekitar 30 detik.
+- **Dukungan 16 Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote (Xiaohongshu), Reddit, dan TeraBox. Lagu penuh di Spotify dan Apple Music dilindungi DRM, jadi dari keduanya Skyc hanya menyimpan cuplikan resmi sekitar 30 detik.
 - **Desain Hangat Bergaya Claude**: Antarmuka bersih dan nyaman di mata dengan palet *Warm Parchment* (`#F4F3EE`), *Warm Obsidian* (`#191918`), dan aksen *Terracotta* (`#D97757`).
 - **Pembaruan *Scraper* *Over-The-Air* (OTA)**: Saat sebuah platform mengubah struktur API-nya, Skyc Downloader memperbarui bundel *scraper* (`bundle.js`) secara otomatis di latar belakang dari GitHub `elskyx/Skyc-Downloader` tanpa perlu menginstal ulang APK atau `.exe`.
 - **Unduhan Paralel Berkecepatan Tinggi**: Mengunduh *playlist* musik, album, dan galeri foto *carousel* secara bersamaan hingga 5 *worker thread* paralel.

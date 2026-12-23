@@ -98,7 +98,7 @@ ${pc.bold("OPTIONS:")}
   ${pc.white("-h, --help")}           Show documentation
   ${pc.white("-v, --version")}        Display version number
 
-${pc.bold("SUPPORTED PLATFORMS (16+):")}
+${pc.bold("SUPPORTED PLATFORMS (16):")}
   ${pc.dim("TikTok • Instagram • YouTube • Twitter/X • Spotify • Apple Music • Pinterest • Facebook")}
   ${pc.dim("Threads • Bandcamp • Pixiv • Bilibili • Douyin • RedNote • Reddit • TeraBox")}
 

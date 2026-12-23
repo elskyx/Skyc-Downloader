@@ -485,6 +485,9 @@
   line-height: 1.5;
   padding: 0.25rem 0.5rem;
 }
+.supported-platforms-footer > span {
+  color: var(--text-secondary);
+}
 
 .app-copyright-note {
   margin-top: 0.5rem;

@@ -1,6 +1,6 @@
 # @elskyx/skyc
 
-Universal client-side media downloader CLI with a Claude-inspired aesthetic. Save watermark-free videos, music, and photos from 16+ platforms.
+Universal client-side media downloader CLI with a Claude-inspired aesthetic. Save watermark-free videos, music, and photos from 16 platforms.
 
 ## Installation
 
