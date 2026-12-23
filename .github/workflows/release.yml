@@ -16,6 +16,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # With another key, phones refuse the update until the old app is uninstalled.
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The signing secrets are missing. Follow docs/android-signing.md, then run this job again."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/skyc-release.p12"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -39,13 +51,18 @@ jobs:
           npx cap sync android
 
       - name: Build Android APK
+        env:
+          SKYC_KEYSTORE_FILE: ${{ runner.temp }}/skyc-release.p12
+          SKYC_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           cd android
-          bash gradlew :app:assembleDebug --no-daemon
+          bash gradlew :app:assembleRelease --no-daemon
 
-      - name: Prepare APK for Release
+      - name: Check the signature and prepare the APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Skyc-${{ github.ref_name }}.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Skyc-${{ github.ref_name }}.apk
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs Skyc-${{ github.ref_name }}.apk
 
       - name: Upload APK to Release
         uses: softprops/action-gh-release@v2

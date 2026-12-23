@@ -3,7 +3,10 @@ import { triggerHaptic } from "../utils/index.js";
 
 const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 22; // r=22 -> ~138.23
 
-export function initDownloadBubble() {
+let hideTimer;
+
+export function initDownloadBubble(retryFailed) {
+  document.getElementById("retryFailedBtn")?.addEventListener("click", retryFailed);
   const triggerBtn = document.getElementById("bubbleTriggerBtn");
   const tray = document.getElementById("bubbleDropupTray");
 
@@ -34,20 +37,16 @@ export function updateDownloadBubble(stats) {
 
   if (!widget) return;
 
-  const activeCount = stats.running || 0;
-  const isWorking = stats.total > 0 && stats.completed < stats.total;
-
-  if (isWorking || activeCount > 0) {
-    widget.style.display = "flex";
-  } else {
-    // Keep visible briefly then fade if all complete
-    if (stats.completed > 0) {
-      setTimeout(() => {
-        if (stats.running === 0) widget.style.display = "none";
-      }, 5000);
-    } else {
+  clearTimeout(hideTimer);
+  const activeCount = stats.running + stats.queued;
+  const retry = document.getElementById("retryFailedBtn");
+  if (retry) retry.hidden = !stats.failed;
+  widget.style.display = stats.total ? "flex" : "none";
+  if (stats.total && !activeCount && !stats.failed) {
+    hideTimer = setTimeout(() => {
       widget.style.display = "none";
-    }
+      document.getElementById("bubbleDropupTray")?.classList.remove("open");
+    }, 5000);
   }
 
   // Update circular progress SVG
@@ -59,26 +58,31 @@ export function updateDownloadBubble(stats) {
 
   // Update badge count
   if (badge) {
-    badge.textContent = activeCount > 0 ? activeCount : (stats.total - stats.completed);
-    badge.style.display = (stats.total - stats.completed) > 0 ? "flex" : "none";
+    badge.textContent = activeCount || stats.failed;
+    badge.style.display = activeCount || stats.failed ? "flex" : "none";
   }
 
-  // Render tasks in tray
-  if (taskList && stats.tasks) {
-    taskList.innerHTML = stats.tasks
-      .map(
-        (t) => `
-      <div class="tray-task-item">
-        <div class="tray-task-header">
-          <div class="tray-task-name" title="${t.title}">${t.title}</div>
-          <div class="tray-task-status">${t.status.toUpperCase()} (${t.progress}%)</div>
-        </div>
-        <div class="progress-bar-container">
-          <div class="progress-bar-fill" style="width: ${t.progress}%"></div>
-        </div>
+  if (!taskList) return;
+  taskList.replaceChildren(...stats.tasks.map(task => {
+    const item = document.createElement("div");
+    item.className = "tray-task-item";
+    item.innerHTML = `
+      <div class="tray-task-header">
+        <div class="tray-task-name"></div>
+        <div class="tray-task-status"></div>
       </div>
-    `
-      )
-      .join("");
-  }
+      <div class="progress-bar-container"><div class="progress-bar-fill"></div></div>`;
+    const name = item.querySelector(".tray-task-name");
+    name.title = name.textContent = task.title;
+    item.querySelector(".tray-task-status").textContent = task.status === "running"
+      ? `RUNNING (${task.progress}%)` : task.status.toUpperCase();
+    item.querySelector(".progress-bar-fill").style.width = `${task.progress}%`;
+    if (task.error) {
+      const message = document.createElement("div");
+      message.className = "tray-task-error";
+      message.textContent = task.error;
+      item.append(message);
+    }
+    return item;
+  }));
 }

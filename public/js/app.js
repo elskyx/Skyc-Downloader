@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   safeInit("settings", initSettings);
   safeInit("authListeners", initAuthListeners);
   safeInit("playerControls", initPlayerControls);
-  safeInit("downloadBubble", initDownloadBubble);
+  safeInit("downloadBubble", () => initDownloadBubble(() => batchQueue.retryFailed()));
 
   // 4. Clipboard Intent Watcher
   const urlInput = document.getElementById("composerUrlInput");

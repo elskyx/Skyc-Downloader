@@ -1,7 +1,7 @@
 // public/js/scrapers/index.js
 import { scraperFetch } from "./httpHelper.js";
 
-export const BUNDLED_SCRAPER_VERSION = 3;
+export const BUNDLED_SCRAPER_VERSION = 4;
 if (typeof window !== "undefined") {
   window.__SKYC_BUNDLED_SCRAPER_VERSION__ = BUNDLED_SCRAPER_VERSION;
 }

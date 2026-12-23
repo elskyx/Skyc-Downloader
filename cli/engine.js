@@ -16,16 +16,28 @@ if (!fs.existsSync(SKYC_DIR)) {
 }
 
 export const { detectPlatform } = globalThis.__SkycScraperEngine;
+const { checkMediaFile, resolveMedia, withExtension, withRetry, MEDIA_PREFIX_BYTES } = globalThis.__SkycScraperEngine;
 
 export function sanitizeFilename(title, maxLength = 80) {
   if (!title) return `skyc_${Date.now()}`;
   let clean = title.replace(/[\\/:*?"<>|]/g, "_").replace(/[\x00-\x1f]/g, "").trim();
   clean = clean.replace(/\s+/g, " ");
-  if (clean.length > maxLength) clean = clean.substring(0, maxLength).trim();
+  // Half an emoji at the cut is not a valid file name.
+  if (clean.length > maxLength) clean = clean.substring(0, maxLength).replace(/[\uD800-\uDBFF]$/, "").trim();
   return clean || `skyc_${Date.now()}`;
 }
 
-export async function cliFetch(options) {
+/** Node only says "fetch failed" and keeps the reason in `cause`. */
+async function request(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (err) {
+    const reason = err?.cause?.code || err?.cause?.message;
+    throw reason ? new Error(`${err.message} (${reason})`, { cause: err.cause }) : err;
+  }
+}
+
+export async function cliFetch(options, serverName = "Server") {
   const method = (options.method || (options.data ? "POST" : "GET")).toUpperCase();
   const headers = { "User-Agent": CHROME_UA, ...options.headers };
 
@@ -38,18 +50,18 @@ export async function cliFetch(options) {
     }
   }
 
-  const res = await fetch(options.url, {
+  const res = await request(options.url, {
     method,
     headers,
     body: method !== "GET" ? body : undefined,
+    signal: AbortSignal.timeout(30_000),
   });
+  if (!res.ok) throw new Error(`${serverName} answered HTTP ${res.status}.`);
 
-  if (options.rawText || options.responseType === "text" || options.expectHtml) return res.text();
-  const contentType = res.headers.get("content-type") || "";
-  if (contentType.includes("application/json")) {
-    return await res.json();
-  }
   const text = await res.text();
+  if (options.rawText || options.responseType === "text" || options.expectHtml) {
+    return options.withUrl ? { body: text, url: res.url } : text;
+  }
   try {
     return JSON.parse(text);
   } catch (_) {
@@ -62,213 +74,85 @@ export async function scrapeUrl(url) {
 }
 
 export async function resolveStreamUrl(url, onProgress = () => {}) {
-  if (url.startsWith("youtube_resolve:")) {
-    const parts = url.split(":");
-    const format = parts[1] || "mp4";
-    const videoId = parts[2];
-
-    onProgress(15, 0, 100);
-
-    // ymcdn converter
-    try {
-      const ymHeaders = {
-        Origin: "https://ytmp3.mobi",
-        Referer: "https://ytmp3.mobi/en8/",
-        "User-Agent": CHROME_UA,
-        Accept: "*/*",
-      };
-      const initRes = await fetch(`https://a.ymcdn.org/api/v1/init?p=y&23=1llum1n471&_=${Math.random()}`, { headers: ymHeaders });
-      const initData = await initRes.json();
-
-      if (initData?.convertURL) {
-        let convRes = await fetch(`${initData.convertURL}&v=${videoId}&f=${format}&_=${Math.random()}`, { headers: ymHeaders });
-        let convData = await convRes.json();
-
-        while (convData?.redirect > 0 && convData.redirectURL) {
-          convRes = await fetch(`${convData.redirectURL}&v=${videoId}&f=${format}&_=${Math.random()}`, { headers: ymHeaders });
-          convData = await convRes.json();
-        }
-
-        if (convData && !convData.error) {
-          let progress = 0;
-          let finalUrl = convData.downloadURL;
-          let attempts = 0;
-          while (progress < 3 && attempts < 12) {
-            await new Promise((r) => setTimeout(r, 1200));
-            attempts++;
-            if (convData.progressURL) {
-              const pRes = await fetch(`${convData.progressURL}&_=${Math.random()}`, { headers: ymHeaders });
-              const pData = await pRes.json();
-              progress = pData?.progress ?? 0;
-              if (pData?.downloadURL) finalUrl = pData.downloadURL;
-              if (progress >= 3) break;
-            }
-          }
-          if (finalUrl) {
-            return finalUrl.startsWith("//") ? `https:${finalUrl}` : finalUrl;
-          }
-        }
-      }
-    } catch (_) {}
-
-    // Piped API progressive stream fallback
-    try {
-      const pRes = await fetch(`https://api.piped.private.coffee/streams/${videoId}`, { headers: { "User-Agent": CHROME_UA } });
-      if (pRes.ok) {
-        const pData = await pRes.json();
-        if (format === "mp3") {
-          const audio = pData.audioStreams?.[0];
-          if (audio?.url) return audio.url;
-        } else {
-          const vid = pData.videoStreams?.find((s) => s.format === "MPEG_4" || s.quality?.includes("720") || s.quality?.includes("360")) || pData.videoStreams?.[0];
-          if (vid?.url) return vid.url;
-        }
-      }
-    } catch (_) {}
-
-    throw new Error("Unable to resolve YouTube stream. Please try again.");
-  }
-
-  // Spotify Lossless FLAC Token (Mornye Engine)
-  if (url.startsWith("spotiflac_resolve:")) {
-    const trackId = url.replace("spotiflac_resolve:", "").trim();
-    onProgress(25, 0, 100);
-
-    // Tier A: Mornye Provider Gateway
-    try {
-      const qbzRes = await fetch("https://api.zarz.moe/v2/qbz", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": CHROME_UA },
-        body: JSON.stringify({ id: trackId, type: "track", url: `https://open.spotify.com/track/${trackId}`, quality: "27" }),
-      });
-      if (qbzRes.ok) {
-        const qbzData = await qbzRes.json();
-        const dlUrl = qbzData?.url || qbzData?.download_url || qbzData?.link;
-        if (dlUrl) return dlUrl;
-      }
-    } catch (_) {}
-
-    // Tier B: High-definition SpotiDown Stream
-    try {
-      const spotRes = await fetch("https://spotidown.com/api/download-track", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Referer: "https://spotidown.com/", "User-Agent": CHROME_UA },
-        body: JSON.stringify({ url: `https://open.spotify.com/track/${trackId}`, id: trackId }),
-      });
-      if (spotRes.ok) {
-        const spotData = await spotRes.json();
-        if (spotData?.downloadUrl) return spotData.downloadUrl;
-      }
-    } catch (_) {}
-
-    // Tier C: SpotifyDown Mirror
-    try {
-      const sdownRes = await fetch("https://api.spotifydown.com/download", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Referer: "https://spotifydown.com/", "User-Agent": CHROME_UA },
-        body: JSON.stringify({ link: `https://open.spotify.com/track/${trackId}` }),
-      });
-      if (sdownRes.ok) {
-        const sdownData = await sdownRes.json();
-        if (sdownData?.success && sdownData?.link) return sdownData.link;
-      }
-    } catch (_) {}
-
-    throw new Error(`Unable to resolve lossless FLAC stream for Spotify track ${trackId}`);
-  }
-
-  // Spotify MP3 Token
-  if (url.startsWith("spotidown_resolve:")) {
-    const trackId = url.replace("spotidown_resolve:", "").trim();
-    onProgress(25, 0, 100);
-    try {
-      const spotRes = await fetch("https://spotidown.com/api/download-track", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Referer: "https://spotidown.com/", "User-Agent": CHROME_UA },
-        body: JSON.stringify({ id: trackId }),
-      });
-      if (spotRes.ok) {
-        const spotData = await spotRes.json();
-        if (spotData?.downloadUrl) return spotData.downloadUrl;
-      }
-    } catch (_) {}
-    throw new Error("Unable to resolve Spotify audio stream");
-  }
-
-  // Apple Music Token
-  if (url.startsWith("applemusic_resolve:")) {
-    const payloadStr = url.replace("applemusic_resolve:", "");
-    onProgress(25, 0, 100);
-    try {
-      const res = await fetch("https://aplmate.com/action/track", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          "X-Requested-With": "XMLHttpRequest",
-          Referer: "https://aplmate.com/",
-          Origin: "https://aplmate.com",
-          "User-Agent": CHROME_UA,
-        },
-        body: payloadStr,
-      });
-      if (res.ok) {
-        const parsed = await res.json();
-        const html = parsed?.data || "";
-        const linkMatch = html.match(/href="([^"]*(?:\/dl\?token=|download)[^"]*)"/i);
-        if (linkMatch) {
-          let resolved = linkMatch[1];
-          if (!resolved.startsWith("http")) resolved = `https://aplmate.com${resolved}`;
-          return resolved;
-        }
-      }
-    } catch (_) {}
-    throw new Error("Unable to resolve Apple Music stream");
-  }
-
-  return url;
+  return resolveMedia(url, cliFetch, { onProgress: percent => onProgress(percent, 0, 100) });
 }
 
-export async function downloadMediaFile(downloadUrl, destPath, onProgress = () => {}) {
+// Keep the original file until the replacement is complete and validated.
+async function saveStaged(destPath, write) {
   const dir = path.dirname(destPath);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-
-  const targetUrl = await resolveStreamUrl(downloadUrl, onProgress);
-  const res = await fetch(targetUrl, { headers: { "User-Agent": CHROME_UA } });
-  if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-
-  const totalBytes = parseInt(res.headers.get("content-length") || "0", 10);
-  let downloadedBytes = 0;
+  await fs.promises.mkdir(dir, { recursive: true });
   const staging = await fs.promises.mkdtemp(path.join(dir, ".skyc-"));
   const partial = path.join(staging, "partial");
   try {
+    const { size, path: finalPath = destPath } = await write(partial);
+    await fs.promises.rename(partial, finalPath);
+    return { path: finalPath, size };
+  } finally {
+    await fs.promises.rm(staging, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Saves a file after checking that it is the requested media. `kind` is the
+ * option's type; the returned path carries the extension the file really has.
+ */
+export async function downloadMediaFile(downloadUrl, destPath, onProgress = () => {}, { headers = {}, kind = "" } = {}) {
+  const targetUrl = await resolveStreamUrl(downloadUrl, onProgress);
+  // Every attempt starts again and leaves no partial file behind.
+  return withRetry(() => transferMedia(targetUrl, destPath, onProgress, headers, kind), { within: Infinity, label: "Download" });
+}
+
+async function transferMedia(targetUrl, destPath, onProgress, headers, kind) {
+  const res = await request(targetUrl, { headers: { "User-Agent": CHROME_UA, ...headers } });
+  if (!res.ok || !res.body || res.status === 206 || res.headers.has("content-range")) {
+    await res.body?.cancel().catch(() => {});
+    if (!res.ok) throw new Error(`HTTP Error ${res.status}. Check the media link and retry.`);
+    throw new Error(`The server sent an empty or incomplete file (HTTP ${res.status}). Refresh the link and retry.`);
+  }
+
+  const mime = res.headers.get("content-type") || "";
+  const declared = path.extname(destPath).slice(1);
+  const totalBytes = parseInt(res.headers.get("content-length") || "0", 10);
+  return saveStaged(destPath, async partial => {
+    let downloadedBytes = 0;
+    let ext = "";
+    // Inspect a bounded prefix even when the first chunk contains only a few bytes.
+    const prefix = Buffer.alloc(MEDIA_PREFIX_BYTES);
+    const check = length => {
+      ext = checkMediaFile(prefix.subarray(0, length), { kind, ext: declared, mime });
+    };
     await pipeline(res.body, async function* (chunks) {
       for await (const chunk of chunks) {
+        if (downloadedBytes < prefix.length) {
+          prefix.set(chunk.subarray(0, prefix.length - downloadedBytes), downloadedBytes);
+          if (downloadedBytes + chunk.length >= prefix.length) check(prefix.length);
+        }
         downloadedBytes += chunk.length;
         if (totalBytes > 0) onProgress(Math.min(99, Math.round(downloadedBytes / totalBytes * 100)), downloadedBytes, totalBytes);
         yield chunk;
       }
     }, fs.createWriteStream(partial));
-    if (!downloadedBytes || res.status === 206 ||
+    if (!downloadedBytes ||
         (totalBytes && !res.headers.has("content-encoding") && downloadedBytes !== totalBytes)) {
       throw new Error("Empty or incomplete download");
     }
-    await fs.promises.rename(partial, destPath);
-  } finally {
-    await fs.promises.rm(staging, { recursive: true, force: true });
-  }
-  return { path: destPath, size: downloadedBytes };
+    if (downloadedBytes < prefix.length) check(downloadedBytes);
+    return { size: downloadedBytes, path: withExtension(destPath, ext) };
+  });
 }
 
-export async function compileImagesToPdf(imageUrls, destPath, onProgress = () => {}) {
+/** `images` holds links, or photo options when their host needs extra headers. */
+export async function compileImagesToPdf(images, destPath, onProgress = () => {}) {
   const { PDFDocument } = await import("pdf-lib");
   const pdfDoc = await PDFDocument.create();
-  const total = imageUrls.length;
+  const total = images.length;
   if (!total) throw new Error("No images provided");
 
   for (let i = 0; i < total; i++) {
     onProgress(Math.round(((i + 1) / total) * 100), i + 1, total);
     try {
-      const res = await fetch(imageUrls[i]);
+      const { url, headers } = typeof images[i] === "string" ? { url: images[i] } : images[i];
+      const res = await request(url, { headers: { "User-Agent": CHROME_UA, ...headers } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const imgBytes = new Uint8Array(await res.arrayBuffer());
       const img = imgBytes[0] === 0x89 && imgBytes[1] === 0x50
@@ -284,10 +168,10 @@ export async function compileImagesToPdf(imageUrls, destPath, onProgress = () =>
   }
 
   const pdfBytes = await pdfDoc.save();
-  const dir = path.dirname(destPath);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(destPath, Buffer.from(pdfBytes));
-  return { path: destPath, size: pdfBytes.length };
+  return saveStaged(destPath, async partial => {
+    await fs.promises.writeFile(partial, pdfBytes);
+    return { size: pdfBytes.length };
+  });
 }
 
 export function getHistory() {

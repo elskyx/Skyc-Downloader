@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License">
 </p>
 
-Simpan dan unduh video tanpa tanda air (*no watermark*), foto resolusi tinggi, serta musik MP3 dan Lossless FLAC dari 16+ platform langsung dari perangkat **Android**, **Windows Desktop**, maupun **Terminal CLI** Anda. Dirancang dengan antarmuka hangat bergaya **Claude**, tanpa akun, tanpa iklan, dan berjalan 100% di sisi klien (*client-side*).
+Simpan dan unduh video tanpa tanda air (*no watermark*), foto resolusi tinggi, serta audio MP3 dari 16 platform langsung dari perangkat **Android**, **Windows Desktop**, maupun **Terminal CLI** Anda. Dirancang dengan antarmuka hangat bergaya **Claude**, tanpa akun, tanpa iklan, dan berjalan 100% di sisi klien (*client-side*).
 
 ---
 
@@ -29,8 +29,8 @@ Menyimpan media dengan **Skyc** hanya membutuhkan tiga langkah sederhana:
 
 1. **Salin Tautan (*Copy Link*)**: Salin tautan video, foto, atau musik dari aplikasi favorit Anda (TikTok, Instagram, YouTube, Spotify, X/Twitter, dll.).
 2. **Buka Skyc**: Skyc secara otomatis mendeteksi tautan dari *clipboard* Anda dan langsung menganalisisnya. Pada perangkat Android, Anda juga cukup menekan tombol **Share (Bagikan)** di aplikasi mana pun lalu memilih **Skyc** untuk mengunduh lewat *overlay* cepat tanpa berpindah aplikasi.
-3. **Unduh (*Download*)**: Pilih kualitas yang diinginkan (Video HD tanpa *watermark*, Audio Lossless FLAC, audio MP3 320kbps, galeri foto, atau gabungkan ke PDF) lalu ketuk **Download**. Media langsung tersimpan rapi di folder perangkat Anda:
-   - **Windows**: `Videos\Skyc` (Video), `Music\Skyc` (Audio/FLAC/MP3), `Pictures\Skyc` (Foto/PDF). Anda juga dapat membuka folder langsung dari menu Riwayat.
+3. **Unduh (*Download*)**: Pilih kualitas yang diinginkan (video HD tanpa *watermark*, audio MP3, galeri foto, atau gabungkan ke PDF) lalu ketuk **Download**. Media langsung tersimpan rapi di folder perangkat Anda:
+   - **Windows**: `Videos\Skyc` (Video), `Music\Skyc` (Audio), `Pictures\Skyc` (Foto/PDF). Anda juga dapat membuka folder langsung dari menu Riwayat.
    - **Android**: `Internal Storage/Movies/Skyc`, `Music/Skyc`, atau `Pictures/Skyc` (langsung terindeks di Galeri / MediaStore).
 
 ---
@@ -77,13 +77,14 @@ skyc
 
 ## ✨ Fitur Utama
 
-- **Dukungan 16+ Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote (Xiaohongshu), Reddit, dan TeraBox.
+- **Dukungan 16+ Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote (Xiaohongshu), Reddit, dan TeraBox. Lagu penuh di Spotify dan Apple Music dilindungi DRM, jadi dari keduanya Skyc hanya menyimpan cuplikan resmi sekitar 30 detik.
 - **Desain Hangat Bergaya Claude**: Antarmuka bersih dan nyaman di mata dengan palet *Warm Parchment* (`#F4F3EE`), *Warm Obsidian* (`#191918`), dan aksen *Terracotta* (`#D97757`).
 - **Pembaruan *Scraper* *Over-The-Air* (OTA)**: Saat sebuah platform mengubah struktur API-nya, Skyc Downloader memperbarui bundel *scraper* (`bundle.js`) secara otomatis di latar belakang dari GitHub `elskyx/Skyc-Downloader` tanpa perlu menginstal ulang APK atau `.exe`.
 - **Unduhan Paralel Berkecepatan Tinggi**: Mengunduh *playlist* musik, album, dan galeri foto *carousel* secara bersamaan hingga 5 *worker thread* paralel.
 - **Menu *Quick Save* Android**: Unduh video langsung dari menu *Share* Android melalui tampilan *overlay* ringan tanpa meninggalkan aplikasi yang sedang dibuka.
 - **Konversi Foto ke PDF Instan**: Gabungkan postingan multi-foto menjadi satu dokumen PDF menggunakan `pdf-lib` untuk dibaca secara luring.
-- **Arsitektur Klien Terdesentralisasi (Zero Skyc Backend)**: Skyc tidak memiliki server backend, database terpusat, pelacak analitik, maupun server proxy perantara milik Skyc. Seluruh permintaan metadata dan pengunduhan stream dieksekusi langsung dari perangkat klien Anda ke endpoint platform atau node resolver terdesentralisasi (seperti instance Cobalt v10 / YtMp3 / Piped). Anda juga dapat menentukan alamat instance Cobalt/resolver privat milik Anda sendiri di menu **Settings** untuk kedaulatan data penuh.
+- **Arsitektur Klien Terdesentralisasi (Zero Skyc Backend)**: Skyc tidak memiliki server backend, database terpusat, pelacak analitik, maupun server proxy perantara milik Skyc. Sebagian besar platform dibaca langsung dari situs resminya. YouTube, TikTok, X, dan TeraBox memakai layanan pihak ketiga (Convert1s, TikWM, FxTwitter, dan Sechno), dan beberapa platform lain memakai layanan cadangan kalau halaman resminya tidak terbaca, jadi tautan yang Anda unduh terkirim ke layanan itu. Untuk YouTube, Anda dapat memakai instance Cobalt milik sendiri lewat menu **Settings**.
+- **Berkas Diperiksa Sebelum Disimpan**: Skyc mengenali isi berkas dari byte pertamanya. Halaman login, pesan galat, atau unduhan yang terputus tidak pernah disimpan sebagai video.
 
 ---
 
@@ -109,6 +110,11 @@ skyc
 3. Jalankan atau bangun untuk platform target:
    - **Android (Android Studio / Gradle)**: `npm run android:dev` atau `npm run android:apk`
    - **Windows Desktop (Tauri v2)**: `npm run windows:dev` atau `npm run windows:build`
+4. Uji perubahan Anda:
+   - `npm test` menguji ke-16 platform dengan contoh jawaban tiruan, tanpa internet.
+   - `npm run check:platforms` mengecek platform aslinya. Cukup sekali sehari.
+
+Tanda tangan APK rilis dijelaskan di [`docs/android-signing.md`](docs/android-signing.md).
 
 ---
 

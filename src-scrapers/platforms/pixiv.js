@@ -1,69 +1,41 @@
 // src-scrapers/platforms/pixiv.js
+import { fetchJson, finalError } from "../lib/http.js";
+import { withRetry } from "../lib/retry.js";
+
+// The image host only answers requests that come from pixiv.net.
+const REFERER = { Referer: "https://www.pixiv.net/" };
+const UGOIRA = 2;
 
 export async function scrapePixiv(url, fetchClient) {
-  const illustIdMatch = url.match(/artworks\/(\d+)/i) || url.match(/illust_id=(\d+)/i);
-  const illustId = illustIdMatch ? illustIdMatch[1] : null;
+  const id = url.match(/(?:artworks\/|illust_id=|\/i\/)(\d+)/i)?.[1];
+  if (!id) throw new Error("Use the link of a Pixiv artwork.");
+  const api = `https://www.pixiv.net/ajax/illust/${id}`;
 
-  if (illustId) {
-    try {
-      const res = await fetchClient({
-        method: "GET",
-        url: `https://www.pixiv.net/ajax/illust/${illustId}`,
-        headers: {
-          Referer: "https://www.pixiv.net/",
-          Accept: "application/json",
-        },
-      }, "Pixiv");
+  return withRetry(async () => {
+    const art = (await fetchJson(fetchClient, api, "Pixiv", REFERER))?.body;
+    if (!art?.title && !art?.urls) throw new Error("Pixiv did not return this artwork.");
 
-      if (res?.body) {
-        const b = res.body;
-        const photos = [];
+    let pages = [{ urls: art.urls }];
+    if (art.pageCount > 1) pages = (await fetchJson(fetchClient, `${api}/pages`, "Pixiv", REFERER))?.body || [];
+    const links = pages.map(page => page?.urls?.original || page?.urls?.regular).filter(Boolean);
+    if (!links.length) throw finalError("Pixiv shows this artwork only to signed-in users.");
 
-        // Check single or manga pages
-        if (b.pageCount > 1) {
-          const pagesRes = await fetchClient({
-            method: "GET",
-            url: `https://www.pixiv.net/ajax/illust/${illustId}/pages`,
-            headers: { Referer: "https://www.pixiv.net/" },
-          }, "PixivPages");
-
-          if (Array.isArray(pagesRes?.body)) {
-            pagesRes.body.forEach((p, idx) => {
-              photos.push({
-                id: `pixiv_p${idx + 1}`,
-                label: `Page ${idx + 1} (Original)`,
-                url: p.urls?.original || p.urls?.regular,
-                ext: "jpg",
-                type: "photo",
-              });
-            });
-          }
-        } else {
-          photos.push({
-            id: "pixiv_original",
-            label: "Original Full Resolution",
-            url: b.urls?.original || b.urls?.regular,
-            ext: "jpg",
-            type: "photo",
-          });
-        }
-
-        return {
-          platform: "pixiv",
-          title: b.title || "Pixiv Artwork",
-          author: b.userName || "Pixiv Artist",
-          authorAvatar: "",
-          thumbnail: b.urls?.small || photos[0]?.url || "",
-          duration: 0,
-          formats: [],
-          photos,
-          hasPdfOption: photos.length > 1,
-        };
-      }
-    } catch (err) {
-      console.warn("[Skyc Scraper] Pixiv error:", err);
-    }
-  }
-
-  throw new Error("Pixiv artwork could not be extracted.");
+    return {
+      platform: "pixiv",
+      title: art.title || "Pixiv Artwork",
+      author: art.userName || "Pixiv Artist",
+      // The regular thumbnails need the same Referer, which an <img> cannot send.
+      thumbnail: `https://embed.pixiv.net/artwork.php?illust_id=${id}`,
+      duration: 0,
+      formats: [],
+      photos: links.map((link, i) => ({
+        id: `pixiv_p${i + 1}`,
+        label: art.illustType === UGOIRA ? "First frame of the animation" : links.length > 1 ? `Page ${i + 1} (Original)` : "Original Full Resolution",
+        url: link,
+        ext: link.match(/\.([a-z]{3,4})$/i)?.[1].toLowerCase() || "jpg",
+        type: "photo",
+        headers: REFERER,
+      })),
+    };
+  }, { label: "Pixiv" });
 }

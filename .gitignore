@@ -24,6 +24,9 @@ android/app/build/
 android/app/.cxx/
 android/local.properties
 *.iml
+*.p12
+*.jks
+*.keystore
 
 # Rust & Tauri
 src-tauri/target/

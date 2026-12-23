@@ -6,11 +6,14 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import com.getcapacitor.BridgeActivity;
+import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.Iterator;
 import java.util.concurrent.TimeUnit;
@@ -20,8 +23,14 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okio.BufferedSource;
 
 public class MainActivity extends BridgeActivity {
+    private static final String USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36";
+    private static final long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
+
     private static final OkHttpClient httpClient = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(120, TimeUnit.SECONDS)
@@ -70,24 +79,15 @@ public class MainActivity extends BridgeActivity {
                 JSONObject payload = new JSONObject(jsonPayload);
                 String url = payload.getString("url");
                 String method = payload.optString("method", "GET").toUpperCase();
-                JSONObject headersObj = payload.optJSONObject("headers");
+                Headers headers = readHeaders(payload.optJSONObject("headers"));
                 String bodyStr = payload.optString("body", null);
-
-                Headers.Builder headersBuilder = new Headers.Builder();
-                if (headersObj != null) {
-                    Iterator<String> keys = headersObj.keys();
-                    while (keys.hasNext()) {
-                        String key = keys.next();
-                        headersBuilder.add(key, headersObj.getString(key));
-                    }
-                }
 
                 Request.Builder reqBuilder = new Request.Builder()
                         .url(url)
-                        .headers(headersBuilder.build());
+                        .headers(headers);
 
                 if ("POST".equals(method) && bodyStr != null) {
-                    String contentType = headersBuilder.get("Content-Type");
+                    String contentType = headers.get("Content-Type");
                     RequestBody reqBody = RequestBody.create(
                             bodyStr, MediaType.parse(contentType != null ? contentType : "application/json; charset=utf-8"));
                     reqBuilder.post(reqBody);
@@ -126,11 +126,69 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception ignored) {}
         }
 
+        private static Headers readHeaders(JSONObject json) throws JSONException {
+            Headers.Builder headers = new Headers.Builder();
+            if (json != null) {
+                Iterator<String> keys = json.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    headers.set(key, json.getString(key));
+                }
+            }
+            return headers.build();
+        }
+
+        /** Requests a file with the headers its host expects. Refuses errors and partial answers. */
+        private static Response openMedia(JSONObject payload) throws IOException, JSONException {
+            Headers headers = readHeaders(payload.optJSONObject("headers"));
+            Request.Builder request = new Request.Builder().url(payload.getString("url")).headers(headers);
+            if (headers.get("User-Agent") == null) request.header("User-Agent", USER_AGENT);
+
+            Response response = httpClient.newCall(request.build()).execute();
+            if (response.isSuccessful() && response.code() != 206 && response.body() != null) return response;
+            response.close();
+            throw new IOException("Download failed with HTTP " + response.code());
+        }
+
+        /** Peeks at the first bytes, which stay in the stream, and returns the extension to use. */
+        private static String checkMedia(Response response, String kind, String ext) throws IOException {
+            byte[] prefix = response.peekBody(MediaFile.PREFIX_BYTES).bytes();
+            return MediaFile.check(prefix, kind, ext, response.header("Content-Type", ""));
+        }
+
+        private static String failure(Exception error) {
+            try {
+                JSONObject result = new JSONObject();
+                result.put("success", false);
+                result.put("error", error.getMessage() != null ? error.getMessage() : error.toString());
+                return result.toString();
+            } catch (JSONException impossible) {
+                return "{\"success\":false,\"error\":\"Unknown download error\"}";
+            }
+        }
+
+        /** Loads one picture for a PDF album. The WebView itself may not read it because of CORS. */
+        @JavascriptInterface
+        public String fetchImageBytes(String jsonPayload) {
+            try (Response response = openMedia(new JSONObject(jsonPayload))) {
+                checkMedia(response, "photo", "");
+                BufferedSource source = response.body().source();
+                if (source.request(MAX_IMAGE_BYTES + 1)) throw new IOException("The image is too large for a PDF");
+
+                JSONObject result = new JSONObject();
+                result.put("success", true);
+                result.put("data", Base64.encodeToString(source.readByteArray(), Base64.NO_WRAP));
+                return result.toString();
+            } catch (Exception e) {
+                return failure(e);
+            }
+        }
+
         @JavascriptInterface
         public String downloadFileNative(String jsonPayload) {
+            File staging = null;
             try {
                 JSONObject payload = new JSONObject(jsonPayload);
-                String url = payload.getString("url");
                 String filename = payload.getString("filename");
                 String subfolder = payload.optString("subfolder", "Movies/Skyc");
 
@@ -143,56 +201,49 @@ public class MainActivity extends BridgeActivity {
                 if (!targetDir.isDirectory() && !targetDir.mkdirs() && !targetDir.isDirectory()) {
                     throw new java.io.IOException("Cannot create folder " + targetDir);
                 }
-                File targetFile = new File(targetDir, filename).getCanonicalFile();
-                if (!targetDir.equals(targetFile.getParentFile())) {
+                if (!targetDir.equals(new File(targetDir, filename).getCanonicalFile().getParentFile())) {
                     throw new IllegalArgumentException("Invalid filename");
                 }
 
-                Request request = new Request.Builder()
-                        .url(url)
-                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36")
-                        .build();
+                File targetFile;
+                try (Response response = openMedia(payload)) {
+                    ResponseBody body = response.body();
+                    String ext = checkMedia(response, payload.optString("kind"), MediaFile.extension(filename));
+                    targetFile = new File(targetDir, MediaFile.withExtension(filename, ext));
 
-                try (Response response = httpClient.newCall(request).execute()) {
-                    if (!response.isSuccessful()) {
-                        JSONObject err = new JSONObject();
-                        err.put("success", false);
-                        err.put("error", "HTTP " + response.code());
-                        return err.toString();
-                    }
-
-                    try (InputStream in = response.body().byteStream();
-                         FileOutputStream out = new FileOutputStream(targetFile)) {
+                    // Keep the media extension for scoped storage and rename only on success.
+                    staging = File.createTempFile(".skyc-", ext.isEmpty() ? ".part" : "." + ext, targetDir);
+                    long expected = body.contentLength();
+                    long written = 0;
+                    try (InputStream in = body.byteStream();
+                         FileOutputStream out = new FileOutputStream(staging)) {
                         byte[] buffer = new byte[65536];
                         int read;
                         while ((read = in.read(buffer)) != -1) {
                             out.write(buffer, 0, read);
+                            written += read;
                         }
                         out.flush();
                     }
+                    if (written == 0 || (expected >= 0 && written != expected)) {
+                        throw new IOException("Empty or incomplete download");
+                    }
                 }
 
-                MediaScannerConnection.scanFile(
-                        context,
-                        new String[]{ targetFile.getAbsolutePath() },
-                        null,
-                        (path, uri) -> {}
-                );
+                if (!staging.renameTo(targetFile)) throw new IOException("Cannot finalize download");
+                staging = null;
+                scanFile(targetFile.getAbsolutePath());
 
                 JSONObject result = new JSONObject();
                 result.put("success", true);
                 result.put("fileSize", targetFile.length());
                 result.put("path", targetFile.getAbsolutePath());
+                result.put("filename", targetFile.getName());
                 return result.toString();
             } catch (Exception e) {
-                try {
-                    JSONObject err = new JSONObject();
-                    err.put("success", false);
-                    err.put("error", e.getMessage());
-                    return err.toString();
-                } catch (Exception ignored) {
-                    return "{\"success\":false,\"error\":\"Unknown download error\"}";
-                }
+                return failure(e);
+            } finally {
+                if (staging != null) staging.delete();
             }
         }
     }

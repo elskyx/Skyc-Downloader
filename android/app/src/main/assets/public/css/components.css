@@ -244,8 +244,8 @@
 /* Expandable Dropup Tray */
 .bubble-dropup-tray {
   display: none;
-  width: 320px;
-  max-height: 420px;
+  width: min(320px, 100vw - 3rem);
+  max-height: min(420px, 100dvh - 11rem);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -319,7 +319,11 @@
   max-width: 200px;
 }
 
+#retryFailedBtn[hidden] { display: none; }
+.tray-task-error { overflow-wrap: anywhere; font-size: 0.8rem; }
+
 .tray-task-status {
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-secondary);

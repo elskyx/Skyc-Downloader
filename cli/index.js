@@ -198,7 +198,7 @@ async function run() {
     if (values.pdf && data.photos && data.photos.length > 0) {
       s.start(`Compiling ${data.photos.length} photos into PDF...`);
       const destPdf = path.join(outputDir, `${sanitizeFilename(data.title)}.pdf`);
-      const res = await compileImagesToPdf(data.photos.map((p) => p.url), destPdf, (pct) => {
+      const res = await compileImagesToPdf(data.photos, destPdf, (pct) => {
         s.message(`Compiling PDF (${pct}%)...`);
       });
       s.stop(`PDF compiled to ${pc.green(destPdf)}`);
@@ -239,19 +239,19 @@ async function run() {
 
     // Download stream
     const ext = selectedFormat.ext || "mp4";
-    const destPath = path.join(outputDir, `${sanitizeFilename(data.title)}.${ext}`);
+    const destPath = path.join(outputDir, `${sanitizeFilename(selectedFormat.title || data.title)}.${ext}`);
 
     s.start(`Downloading ${selectedFormat.label}...`);
     const dlResult = await downloadMediaFile(selectedFormat.url, destPath, (pct) => {
       s.message(`Downloading: ${pct}%`);
-    });
-    s.stop(`Saved to: ${pc.green(destPath)}`);
+    }, { headers: selectedFormat.headers, kind: selectedFormat.type });
+    s.stop(`Saved to: ${pc.green(dlResult.path)}`);
 
     addToHistory({
       title: data.title,
       platform: data.platform,
       size: dlResult.size,
-      path: destPath,
+      path: dlResult.path,
       timestamp: Date.now(),
     });
 

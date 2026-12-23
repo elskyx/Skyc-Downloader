@@ -88,7 +88,7 @@ export function initSettings() {
       const val = cobaltInput.value.trim();
       if (!val) {
         localStorage.removeItem("skyc_cobalt_instance");
-        showToast("Custom Cobalt instance cleared (using default nodes)", "info");
+        showToast("Custom Cobalt instance removed. YouTube uses the public converter again.", "info");
       } else if (!val.startsWith("http://") && !val.startsWith("https://")) {
         showToast("Please enter a valid URL starting with https://", "warning");
       } else {

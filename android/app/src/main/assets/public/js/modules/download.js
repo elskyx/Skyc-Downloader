@@ -3,11 +3,10 @@ import { analyzeUrl } from "../scrapers/index.js";
 import { cleanUrl, getPlatformDisplayName } from "../utils/urlUtils.js";
 import { resolveDownloadUrl, needsAsyncResolving } from "../downloader/resolver.js";
 import { saveMediaFile, downloadAndSaveMediaStream } from "../downloader/storage.js";
-import { sanitizeFilename, getMediaTargetDirectory } from "../downloader/filename.js";
+import { sanitizeFilename, getMediaTargetDirectory, downloadTarget } from "../downloader/filename.js";
 import { postProcessDownload } from "../downloader/postProcess.js";
 import { compileImagesToPdf } from "../utils/pdfHelper.js";
 import { showToast, triggerHaptic, formatDuration } from "../utils/index.js";
-import { updateDownloadBubble } from "../ui/downloadBubble.js";
 
 let currentAnalysisData = null;
 let selectedFormatIndex = 0;
@@ -24,6 +23,8 @@ export function initDownloadController() {
       const val = urlInput.value.trim();
       if (clearBtn) clearBtn.style.display = val ? "inline-flex" : "none";
       clearStatusBanner();
+      currentAnalysisData = null;
+      hideResultCard();
     });
 
     urlInput.addEventListener("keydown", (e) => {
@@ -40,6 +41,7 @@ export function initDownloadController() {
     clearBtn.addEventListener("click", () => {
       urlInput.value = "";
       clearBtn.style.display = "none";
+      currentAnalysisData = null;
       clearStatusBanner();
       hideResultCard();
       triggerHaptic("light");
@@ -77,17 +79,16 @@ export function initDownloadController() {
       }, 1200);
 
       // 25s timeout safeguard to guarantee UI never gets stuck
-      let isTimedOut = false;
+      let analysisTimer;
       const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => {
-          isTimedOut = true;
+        analysisTimer = setTimeout(() => {
           reject(new Error("Analysis timed out. The server or platform took too long to respond."));
         }, 25000);
       });
 
       try {
         const data = await Promise.race([analyzeUrl(targetUrl), timeoutPromise]);
-        clearTimeout(stepTimer);
+        if (urlInput.value.trim() !== raw) return;
         currentAnalysisData = data;
         selectedFormatIndex = 0;
         currentSlideIndex = 0;
@@ -95,7 +96,7 @@ export function initDownloadController() {
         clearStatusBanner();
         triggerHaptic("medium");
       } catch (err) {
-        clearTimeout(stepTimer);
+        if (urlInput.value.trim() !== raw) return;
         console.error("[Skyc Analysis Error]", err);
         hideResultCard();
         currentAnalysisData = null;
@@ -104,6 +105,8 @@ export function initDownloadController() {
         showToast(msg, "danger");
         triggerHaptic("error");
       } finally {
+        clearTimeout(stepTimer);
+        clearTimeout(analysisTimer);
         setAnalyzingState(false);
       }
     });
@@ -203,7 +206,7 @@ function clearStatusBanner() {
   const banner = document.getElementById("composerStatusBanner");
   if (banner) {
     banner.className = "composer-status-banner";
-    banner.style.display = "none";
+    banner.style.removeProperty("display");
   }
 }
 
@@ -228,14 +231,12 @@ function renderAnalysisResult(data) {
   }
 
   // Render Carousel if multiple photos
-  if (data.photos && data.photos.length > 1) {
-    if (carouselWrapper) carouselWrapper.style.display = "block";
-    if (compilePdfBtn) compilePdfBtn.style.display = "inline-flex";
-    setupCarousel(data.photos);
-  } else {
-    if (carouselWrapper) carouselWrapper.style.display = "none";
-    if (compilePdfBtn) compilePdfBtn.style.display = "none";
-  }
+  const isAlbum = data.photos?.length > 1;
+  // An <img> cannot send the headers that some hosts ask for.
+  const canPreview = isAlbum && !data.photos[0].headers;
+  if (carouselWrapper) carouselWrapper.style.display = canPreview ? "block" : "none";
+  if (compilePdfBtn) compilePdfBtn.style.display = isAlbum ? "inline-flex" : "none";
+  if (canPreview) setupCarousel(data.photos);
 
   // Render Formats Grid
   if (formatsGrid) {
@@ -316,9 +317,10 @@ function setupCarousel(photos) {
 }
 
 async function executeSingleDownload() {
-  if (!currentAnalysisData) return;
+  const data = currentAnalysisData;
+  if (!data) return;
   const startBtn = document.getElementById("startDownloadBtn");
-  const allOptions = [...(currentAnalysisData.formats || []), ...(currentAnalysisData.photos || [])];
+  const allOptions = [...(data.formats || []), ...(data.photos || [])];
   const selectedFormat = allOptions[selectedFormatIndex] || allOptions[0];
 
   if (!selectedFormat) {
@@ -343,32 +345,30 @@ async function executeSingleDownload() {
       });
     }
 
-    const ext = selectedFormat.ext || (selectedFormat.type === "audio" ? "mp3" : "mp4");
-    const filename = `${sanitizeFilename(currentAnalysisData.title)}.${ext}`;
-    const subfolder = getMediaTargetDirectory(selectedFormat.ext || selectedFormat.type || "video");
-    const mimeType = selectedFormat.ext === "flac" ? "audio/flac" : (selectedFormat.type === "audio" ? "audio/mpeg" : "video/mp4");
-
+    const target = downloadTarget(data, selectedFormat);
     if (startBtn) startBtn.textContent = "Saving to device...";
 
     const saveResult = await downloadAndSaveMediaStream({
+      ...target,
       url: dlUrl,
-      filename,
-      subfolder,
-      mimeType,
       onProgress: (pct, msg) => {
         if (startBtn) startBtn.textContent = `${msg} (${pct}%)`;
       },
     });
 
+    if (saveResult.isExternalDispatch) {
+      showToast("Sent to browser. Check Downloads for progress.", "info");
+      return;
+    }
     await postProcessDownload({
-      title: currentAnalysisData.title,
+      title: target.title,
       sourceUrl: dlUrl,
-      platform: currentAnalysisData.platform,
-      filename,
-      fileSize: saveResult?.fileSize || 0,
-      savedPath: saveResult?.path || "",
-      mediaType: selectedFormat.type || "video",
-      thumbnailUrl: currentAnalysisData.thumbnail,
+      platform: data.platform,
+      filename: saveResult.filename,
+      fileSize: saveResult.fileSize || 0,
+      savedPath: saveResult.path || "",
+      mediaType: target.kind,
+      thumbnailUrl: data.thumbnail,
     });
   } catch (err) {
     console.error("[Download Error]", err);
@@ -388,7 +388,8 @@ async function executeSingleDownload() {
 }
 
 async function executePdfCompilation() {
-  if (!currentAnalysisData?.photos || currentAnalysisData.photos.length === 0) return;
+  const data = currentAnalysisData;
+  if (!data?.photos || data.photos.length === 0) return;
   const pdfBtn = document.getElementById("compilePdfBtn");
 
   if (pdfBtn) {
@@ -397,12 +398,11 @@ async function executePdfCompilation() {
   }
 
   try {
-    const urls = currentAnalysisData.photos.map((p) => p.url);
-    const pdfBlob = await compileImagesToPdf(urls, currentAnalysisData.title, (p, text) => {
+    const pdfBlob = await compileImagesToPdf(data.photos, data.title, (p, text) => {
       if (pdfBtn) pdfBtn.textContent = `${text} (${p}%)`;
     });
 
-    const filename = `${sanitizeFilename(currentAnalysisData.title)}.pdf`;
+    const filename = `${sanitizeFilename(data.title)}.pdf`;
     const saved = await saveMediaFile({
       data: pdfBlob,
       filename,
@@ -410,15 +410,19 @@ async function executePdfCompilation() {
       mimeType: "application/pdf",
     });
 
+    if (saved.isExternalDispatch) {
+      showToast("Sent to browser. Check Downloads for progress.", "info");
+      return;
+    }
     await postProcessDownload({
-      title: `${currentAnalysisData.title} (PDF)`,
-      sourceUrl: currentAnalysisData.photos[0].url,
-      platform: currentAnalysisData.platform,
+      title: `${data.title} (PDF)`,
+      sourceUrl: data.photos[0].url,
+      platform: data.platform,
       filename,
       savedPath: saved.path,
       fileSize: pdfBlob.size,
       mediaType: "pdf",
-      thumbnailUrl: currentAnalysisData.thumbnail,
+      thumbnailUrl: data.thumbnail,
     });
   } catch (err) {
     console.error("[PDF Compile Error]", err);
