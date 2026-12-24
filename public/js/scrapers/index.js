@@ -6,55 +6,24 @@ if (typeof window !== "undefined") {
   window.__SKYC_BUNDLED_SCRAPER_VERSION__ = BUNDLED_SCRAPER_VERSION;
 }
 
-export function activeScraperVersion() {
-  const version = Number(localStorage.getItem("skyc_active_scraper_version"));
-  return Number.isSafeInteger(version) ? Math.max(BUNDLED_SCRAPER_VERSION, version) : BUNDLED_SCRAPER_VERSION;
-}
-
-export async function verifyScraper(bytes, expected) {
-  if (typeof expected !== "string" || !/^[a-f0-9]{64}$/i.test(expected)) {
-    throw new Error("Invalid scraper SHA-256");
-  }
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-  if (hash !== expected.toLowerCase()) throw new Error("Scraper SHA-256 mismatch");
-}
-
 let _engineInstance = null;
 
+/** Skyc 1.8.95 and older stored downloaded code under these keys. It is never run again. */
+const OLD_PATCH_KEYS = ["skyc_patched_scraper_bin", "skyc_active_scraper_version", "skyc_active_scraper_hash"];
+
 /**
- * Loads the active scraper engine (either from bundled engine or OTA hot-patch)
+ * Loads the scraper engine that ships with the app. Code from the internet is never run.
  */
 export async function getScraperEngine() {
   if (_engineInstance) return _engineInstance;
 
-  const globalObj = typeof window !== "undefined" ? window : globalThis;
-
-  if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
+  if (typeof localStorage !== "undefined" && typeof localStorage.removeItem === "function") {
     try {
-      const activeVer = parseInt(localStorage.getItem("skyc_active_scraper_version") || "0", 10);
-      if (activeVer < BUNDLED_SCRAPER_VERSION) {
-        // Clear stale cached scraper hot-patches
-        localStorage.removeItem("skyc_patched_scraper_bin");
-        localStorage.removeItem("skyc_active_scraper_version");
-        localStorage.removeItem("skyc_active_scraper_hash");
-      } else {
-        const patchedScript = localStorage.getItem("skyc_patched_scraper_bin");
-        if (patchedScript) {
-          await verifyScraper(new TextEncoder().encode(patchedScript), localStorage.getItem("skyc_active_scraper_hash"));
-          const otaFunction = new Function("exports", patchedScript);
-          const otaExports = {};
-          otaFunction(otaExports);
-          if (otaExports.__SkycScraperEngine?.extractMedia || globalObj.__SkycScraperEngine?.extractMedia) {
-            _engineInstance = otaExports.__SkycScraperEngine || globalObj.__SkycScraperEngine;
-            return _engineInstance;
-          }
-        }
-      }
-    } catch (otaErr) {
-      console.warn("[Skyc] OTA Patch loader error:", otaErr);
-    }
+      OLD_PATCH_KEYS.forEach(key => localStorage.removeItem(key));
+    } catch (_) {}
   }
+
+  const globalObj = typeof window !== "undefined" ? window : globalThis;
 
   if (globalObj.__SkycScraperEngine?.extractMedia) {
     _engineInstance = globalObj.__SkycScraperEngine;

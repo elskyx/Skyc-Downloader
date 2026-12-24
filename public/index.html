@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: http: asset: http://asset.localhost; media-src 'self' blob: https: asset: http://asset.localhost; connect-src 'self' https: ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Skyc Downloader — Save anything, From anywhere</title>
   <meta name="description" content="Skyc Downloader — Client-side media downloader app for Android, Windows, and CLI with a Mori-inspired theme." />
@@ -18,7 +19,7 @@
   <link rel="stylesheet" href="css/style.css?v=1.8.96" />
 
   <!-- PDF-Lib for Client-Side Photo-to-PDF compilation -->
-  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="js/vendor/pdf-lib.min.js"></script>
 </head>
 <body>
   <!-- Live Ambient Canvas Background -->
@@ -607,24 +608,6 @@
                   </div>
                 </div>
                 <button id="enableNotificationsBtn" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;">Enable</button>
-              </div>
-
-              <!-- OTA Scraper Hot-Patching Row -->
-              <div class="settings-row">
-                <div class="settings-row-left">
-                  <div class="settings-row-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="23 4 23 10 17 10"/>
-                      <polyline points="1 20 1 14 7 14"/>
-                      <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
-                    </svg>
-                  </div>
-                  <div class="settings-row-texts">
-                    <span class="settings-row-label">OTA Scraper Hot-Patching</span>
-                    <span class="settings-row-desc">Update extractors without reinstalling app</span>
-                  </div>
-                </div>
-                <button id="checkOtaScraperBtn" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;">Check Scraper Patch</button>
               </div>
 
               <!-- Skyc Version & Update Check Row -->

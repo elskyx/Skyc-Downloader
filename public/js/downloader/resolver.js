@@ -19,7 +19,7 @@ function cobaltInstance() {
 
 /**
  * Resolves indirect tokens to direct downloadable media URLs. The sources live
- * in the scraper bundle, so a change on their side needs no new app version.
+ * in the scraper bundle, so a change on their side needs a new app version.
  */
 export async function resolveDownloadUrl({ url, updateProgress = () => {}, isCancelled = () => false }) {
   if (!url) throw new Error("Empty URL passed to resolver");

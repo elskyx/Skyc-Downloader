@@ -3,6 +3,7 @@ package com.skyc.downloader;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -35,6 +36,18 @@ public class MediaFileTest {
         assertEquals("cover.png", MediaFile.withExtension("cover.jpg", "png"));
         assertEquals("cover.JPG", MediaFile.withExtension("cover.JPG", "jpg"));
         assertEquals("Vol. 2 final.mp4", MediaFile.withExtension("Vol. 2 final", "mp4"));
+    }
+
+    @Test
+    public void aTakenNameGetsANumberAndTheFirstFileStays() throws IOException {
+        File dir = Files.createTempDirectory("skyc").toFile();
+        File first = MediaFile.reserve(dir, "Vol. 2 final.mp4");
+        Files.write(first.toPath(), new byte[]{ 1 });
+        assertEquals("Vol. 2 final (2).mp4", MediaFile.reserve(dir, "Vol. 2 final.mp4").getName());
+        assertEquals("Vol. 2 final (3).mp4", MediaFile.reserve(dir, "Vol. 2 final.mp4").getName());
+        assertEquals("notes", MediaFile.reserve(dir, "notes").getName());
+        assertEquals("notes (2)", MediaFile.reserve(dir, "notes").getName());
+        assertEquals(1, first.length());
     }
 
     private static byte[] decodeHex(String hex) {

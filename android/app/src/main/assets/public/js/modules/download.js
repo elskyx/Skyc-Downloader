@@ -418,7 +418,7 @@ async function executePdfCompilation() {
       title: `${data.title} (PDF)`,
       sourceUrl: data.photos[0].url,
       platform: data.platform,
-      filename,
+      filename: saved.filename,
       savedPath: saved.path,
       fileSize: pdfBlob.size,
       mediaType: "pdf",

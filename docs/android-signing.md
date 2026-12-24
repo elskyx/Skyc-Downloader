@@ -32,7 +32,7 @@ Simpan `skyc-release.p12` dan kata sandinya di dua tempat aman, misalnya pengelo
 gh secret set ANDROID_KEYSTORE_PASSWORD --repo elskyx/Skyc-Downloader
 ```
 
-Perintah kedua menanyakan kata sandi kunci. Tanpa kedua secret ini, pembuatan APK di `release.yml` berhenti dengan pesan yang jelas dan tidak menerbitkan APK.
+Perintah kedua menanyakan kata sandi kunci. Tanpa kedua secret ini, pembuatan APK di `release.yml` berhenti dengan pesan yang jelas dan tidak ada rilis yang diterbitkan.
 
 ## Untuk pengguna lama
 

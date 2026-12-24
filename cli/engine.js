@@ -77,15 +77,38 @@ export async function resolveStreamUrl(url, onProgress = () => {}) {
   return resolveMedia(url, cliFetch, { onProgress: percent => onProgress(percent, 0, 100) });
 }
 
-// Keep the original file until the replacement is complete and validated.
+/** Takes `filePath`, or "name (2).ext" and so on, by creating it empty. Creating is atomic; a check is not. */
+async function reservePath(filePath) {
+  // The extension rule of withExtension, so "Vol. 2 final" is not cut at the dot.
+  const [, stem, ext = ""] = path.basename(filePath).match(/^(.*?)(\.[A-Za-z0-9]{1,5})?$/s);
+  let candidate = filePath;
+  for (let number = 2; number < 1000; number++) {
+    try {
+      await (await fs.promises.open(candidate, "wx")).close();
+      return candidate;
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err;
+    }
+    candidate = path.join(path.dirname(filePath), `${stem} (${number})${ext}`);
+  }
+  throw new Error(`Too many files are already named ${path.basename(filePath)}`);
+}
+
+// Write elsewhere first, so a failure leaves nothing behind. An existing file is never replaced.
 async function saveStaged(destPath, write) {
   const dir = path.dirname(destPath);
   await fs.promises.mkdir(dir, { recursive: true });
   const staging = await fs.promises.mkdtemp(path.join(dir, ".skyc-"));
   const partial = path.join(staging, "partial");
   try {
-    const { size, path: finalPath = destPath } = await write(partial);
-    await fs.promises.rename(partial, finalPath);
+    const { size, path: wantedPath = destPath } = await write(partial);
+    const finalPath = await reservePath(wantedPath);
+    try {
+      await fs.promises.rename(partial, finalPath);
+    } catch (err) {
+      await fs.promises.rm(finalPath, { force: true });
+      throw err;
+    }
     return { path: finalPath, size };
   } finally {
     await fs.promises.rm(staging, { recursive: true, force: true });

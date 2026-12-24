@@ -1,6 +1,5 @@
 // public/js/modules/settings.js
 import { setBgAnimationMode } from "./bgAnimation.js";
-import { checkOtaScraperUpdate } from "./updateScrapers.js";
 import {
   checkForAppUpdates,
   updateSettingsViewStatus,
@@ -132,19 +131,6 @@ export function initSettings() {
     notifBtn.addEventListener("click", async () => {
       const granted = await requestNotificationPermission();
       updateNotificationUiState(notifBtn, notifDesc);
-    });
-  }
-
-  // 9. Check OTA Scraper Update Button
-  const otaBtn = document.getElementById("checkOtaScraperBtn");
-  if (otaBtn) {
-    otaBtn.addEventListener("click", async () => {
-      otaBtn.disabled = true;
-      otaBtn.textContent = "Checking...";
-      await checkOtaScraperUpdate(true);
-      otaBtn.disabled = false;
-      otaBtn.textContent = "Check Scraper Patch";
-      updateSettingsViewStatus();
     });
   }
 

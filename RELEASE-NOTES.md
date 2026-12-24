@@ -2,6 +2,10 @@ Skyc v1.8.96 tersedia untuk Windows dan Android.
 
 - YouTube, Facebook, Threads, Reddit, Pixiv, Bilibili, Bandcamp, dan Douyin kembali bisa diunduh.
 - Skyc memeriksa isi setiap berkas sebelum menyimpannya. Halaman login, pesan galat, dan unduhan yang terpotong tidak lagi tersimpan sebagai video atau lagu.
+- Berkas dengan nama yang sama tidak lagi saling menimpa. Yang baru diberi nomor, misalnya "Judul (2).mp4".
+- Di Android 10 ke bawah, Skyc sekarang meminta izin penyimpanan sebelum mengunduh.
+- Pembuat PDF kini ikut di dalam aplikasi, tidak lagi diambil dari internet.
+- Demi keamanan, Skyc tidak lagi mengunduh pembaruan scraper sendiri. Perbaikan scraper sekarang datang lewat versi aplikasi baru.
 - Kalau koneksi terputus, unduhan dicoba sampai tiga kali. Tombol Retry failed di panel unduhan mengulang semua unduhan yang gagal.
 - Spotify dan Apple Music sekarang memberi cuplikan resmi sekitar 30 detik, karena lagu penuhnya dilindungi DRM. Pilihan FLAC dan 320kbps yang tidak berfungsi sudah dihapus.
 - RedNote menolak semua tautan publik yang diuji, jadi unduhannya belum tentu berhasil.

@@ -34,6 +34,8 @@ skyc https://www.tiktok.com/@user/video/123456789 -p
 skyc <URL> -y
 ```
 
+An existing file is never replaced: the new one is saved as `Name (2).ext`.
+
 ## Supported Platforms
 
 TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote, Reddit, and TeraBox.

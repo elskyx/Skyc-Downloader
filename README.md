@@ -79,7 +79,7 @@ skyc
 
 - **Dukungan 16 Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote (Xiaohongshu), Reddit, dan TeraBox. Lagu penuh di Spotify dan Apple Music dilindungi DRM, jadi dari keduanya Skyc hanya menyimpan cuplikan resmi sekitar 30 detik.
 - **Desain Hangat Bergaya Claude**: Antarmuka bersih dan nyaman di mata dengan palet *Warm Parchment* (`#F4F3EE`), *Warm Obsidian* (`#191918`), dan aksen *Terracotta* (`#D97757`).
-- **Pembaruan *Scraper* *Over-The-Air* (OTA)**: Saat sebuah platform mengubah struktur API-nya, Skyc Downloader memperbarui bundel *scraper* (`bundle.js`) secara otomatis di latar belakang dari GitHub `elskyx/Skyc-Downloader` tanpa perlu menginstal ulang APK atau `.exe`.
+- **Tanpa Kode dari Internet**: *Scraper* ikut di dalam aplikasi; Skyc tidak pernah mengunduh kode lalu menjalankannya. Saat sebuah platform mengubah strukturnya, perbaikannya datang lewat versi aplikasi baru yang Anda pasang sendiri.
 - **Unduhan Paralel Berkecepatan Tinggi**: Mengunduh *playlist* musik, album, dan galeri foto *carousel* secara bersamaan hingga 5 *worker thread* paralel.
 - **Menu *Quick Save* Android**: Unduh video langsung dari menu *Share* Android melalui tampilan *overlay* ringan tanpa meninggalkan aplikasi yang sedang dibuka.
 - **Konversi Foto ke PDF Instan**: Gabungkan postingan multi-foto menjadi satu dokumen PDF menggunakan `pdf-lib` untuk dibaca secara luring.

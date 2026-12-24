@@ -41,10 +41,31 @@ test("CLI waits for file writes and rejects failed downloads and partial PDFs", 
   t.mock.method(globalThis, "fetch", async url => url === "bad" ? new Response(null, { status: 404 }) : new Response(bytes));
   await downloadMediaFile("ok", target);
   assert.deepEqual(fs.readFileSync(target), bytes);
-  await assert.rejects(downloadMediaFile("ok", dir));
+  await assert.rejects(downloadMediaFile("ok", path.join(target, "inside-a-file")));
   const pdf = path.join(dir, "album.pdf");
   await assert.rejects(compileImagesToPdf(["image.jpg", "bad"], pdf), /Image 2 of 2/);
   assert.equal(fs.existsSync(pdf), false);
+});
+
+test("a taken name gets a number and the first file stays", async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyc-names-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const png = fs.readFileSync(new URL("../public/favicon.png", import.meta.url));
+  t.mock.method(globalThis, "fetch", async () => new Response(png, { headers: { "Content-Type": "image/png" } }));
+  fs.writeFileSync(path.join(dir, "Vol. 2 final.png"), "original");
+
+  // Downloads that run together must not pick the same name either.
+  const target = path.join(dir, "Vol. 2 final.png");
+  const saved = await Promise.all([downloadMediaFile("a", target), downloadMediaFile("b", target)]);
+  assert.deepEqual(saved.map(file => path.basename(file.path)).sort(), ["Vol. 2 final (2).png", "Vol. 2 final (3).png"]);
+
+  const pdf = path.join(dir, "album.pdf");
+  assert.equal((await compileImagesToPdf(["image"], pdf)).path, pdf);
+  assert.equal((await compileImagesToPdf(["image"], pdf)).path, path.join(dir, "album (2).pdf"));
+
+  assert.equal(fs.readFileSync(path.join(dir, "Vol. 2 final.png"), "utf8"), "original");
+  for (const file of saved) assert.deepEqual(fs.readFileSync(file.path), png);
+  assert.equal(fs.readdirSync(dir).length, 5);
 });
 
 test("incomplete streams preserve the original file and leave no partial file", async t => {

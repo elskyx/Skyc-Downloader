@@ -3,6 +3,18 @@ import { checkMediaFile, withExtension, MEDIA_PREFIX_BYTES } from "../utils/medi
 import { withRetry } from "../utils/retry.js";
 
 const asError = err => (err instanceof Error ? err : new Error(String(err)));
+const baseName = path => String(path).split(/[\\/]/).pop();
+
+/** "name.ext", or "name (2).ext" and so on when the folder already holds it. */
+async function freeName(Filesystem, folder, filename) {
+  const [, stem, ext] = filename.match(/^(.*?)(\.[A-Za-z0-9]{1,5})?$/);
+  for (let number = 1; ; number++) {
+    const name = number === 1 ? filename : `${stem} (${number})${ext || ""}`;
+    const taken = await Filesystem.stat({ path: `${folder}/${name}`, directory: "DOCUMENTS" })
+      .then(() => true, () => false);
+    if (!taken) return name;
+  }
+}
 
 /** Reads a complete media file and tells which extension it should have. */
 async function readMedia(response, { kind, ext }) {
@@ -151,7 +163,8 @@ export async function saveMediaFile({
         reader.readAsDataURL(data instanceof Blob ? data : new Blob([data], { type: mimeType }));
       });
 
-      const fullPath = `${subfolder}/${filename}`;
+      const name = await freeName(Filesystem, subfolder, filename);
+      const fullPath = `${subfolder}/${name}`;
       await Filesystem.writeFile({
         path: fullPath,
         data: base64Data,
@@ -160,7 +173,7 @@ export async function saveMediaFile({
       });
 
       const dataSize = data.size || (data.byteLength ? data.byteLength : 0);
-      return { success: true, path: fullPath, fileSize: dataSize };
+      return { success: true, path: fullPath, filename: name, fileSize: dataSize };
     } catch (androidErr) {
       throw new Error("Android could not save the file.", { cause: androidErr });
     }
@@ -176,7 +189,7 @@ export async function saveMediaFile({
         subfolder,
         bytes,
       });
-      return { success: true, path: res, fileSize: bytes.length };
+      return { success: true, path: res, filename: baseName(res), fileSize: bytes.length };
     } catch (tauriErr) {
       throw asError(tauriErr);
     }
@@ -193,5 +206,5 @@ export async function saveMediaFile({
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
 
-  return { isExternalDispatch: true, fileSize: blob.size };
+  return { isExternalDispatch: true, filename, fileSize: blob.size };
 }

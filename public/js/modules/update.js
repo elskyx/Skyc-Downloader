@@ -1,19 +1,16 @@
 // public/js/modules/update.js
 /**
  * Skyc Downloader — Update & Notification Engine
- * Monitors GitHub Releases, Repository Commits on main, and Scraper OTA Patches.
+ * Monitors GitHub Releases and Repository Commits on main.
  * Notifies the user via rich interactive dialogs, sticky banners, status pills, and Web Notifications.
  */
 import { showToast, triggerHaptic, formatRelativeTime } from "../utils/index.js";
-import { activeScraperVersion } from "../scrapers/index.js";
-import { checkOtaScraperUpdate } from "./updateScrapers.js";
 
 export const APP_CURRENT_VERSION = "1.8.96";
 export const APP_BUILD_COMMIT = document.documentElement.dataset.build || "";
 export const GITHUB_REPO = "elskyx/Skyc-Downloader";
 export const GITHUB_RELEASES_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/releases/latest";
 export const GITHUB_COMMITS_API = "https://api.github.com/repos/elskyx/Skyc-Downloader/commits/main";
-export const SCRAPER_MANIFEST_URL = "https://raw.githubusercontent.com/elskyx/Skyc-Downloader/main/public/scrapers-version.json";
 
 let activeUpdateInfo = null;
 let releaseCheckFailed = false;
@@ -38,9 +35,9 @@ export function initUpdateSystem() {
       const parsed = JSON.parse(cached);
       const currentCommit = parsed?.type === "commit" &&
         [APP_BUILD_COMMIT, localStorage.getItem("skyc_last_seen_commit")?.slice(0, 7)].includes(parsed.version?.slice(0, 7));
-      const currentScraper = parsed?.type === "scraper" && Number(parsed.rawVersion) <= activeScraperVersion();
+      const retired = parsed?.type === "scraper"; // Skyc 1.8.95 and older offered scraper patches.
       const currentRelease = parsed?.type === "version" && !isVersionGreater(parsed.version, APP_CURRENT_VERSION);
-      if (currentCommit || currentScraper || currentRelease) {
+      if (currentCommit || retired || currentRelease) {
         localStorage.removeItem("skyc_cached_update_info");
       } else if (parsed) {
         activeUpdateInfo = parsed;
@@ -76,7 +73,7 @@ export function initUpdateSystem() {
 }
 
 /**
- * Checks for updates across Releases, Repo Commits, and Scraper Patches
+ * Checks for updates across Releases and Repo Commits
  */
 export async function checkForAppUpdates({ manual = false } = {}) {
   const notifyRepo = localStorage.getItem("skyc_notify_repo_commits") !== "false";
@@ -167,33 +164,6 @@ export async function checkForAppUpdates({ manual = false } = {}) {
         }
       }
     }
-
-    // 3. Check OTA Scraper version
-    try {
-      const scrRes = await fetch(SCRAPER_MANIFEST_URL, { cache: "no-store" });
-      if (scrRes.ok) {
-        const manifest = await scrRes.json();
-        const activeVer = activeScraperVersion();
-        if (manifest.version > activeVer) {
-          const update = {
-            type: "scraper",
-            badge: "SCRAPER PATCH",
-            version: `OTA v${manifest.version}`,
-            rawVersion: `${manifest.version}`,
-            title: `Extractor Engine Patch (v${manifest.version})`,
-            changelog: `Pembaruan otomatis extractor scraper untuk platform TikTok, Instagram, Pinterest, YouTube, dan Spotify.`,
-            publishedAt: new Date(manifest.updatedAt || Date.now()).toISOString(),
-            releaseUrl: `https://github.com/${GITHUB_REPO}`,
-            downloadUrl: "#apply-scraper",
-            downloadLabel: "Apply Scraper Patch",
-            uniqueId: `scraper_${manifest.version}`,
-          };
-
-          handleUpdateDetected(update, manual);
-          return { updateAvailable: true, update };
-        }
-      }
-    } catch (_) {}
 
     // No updates detected
     handleNoUpdate(manual);
@@ -352,16 +322,7 @@ export function showUpdateModal(info = activeUpdateInfo) {
 
   if (dlBtn && dlText) {
     dlText.textContent = info.downloadLabel || "Download Update";
-    if (info.downloadUrl === "#apply-scraper") {
-      dlBtn.href = "#apply-scraper";
-      dlBtn.onclick = (e) => {
-        e.preventDefault();
-        closeUpdateModal(false);
-        checkOtaScraperUpdate(true);
-      };
-    } else {
-      bindReleaseLink(dlBtn, info.downloadUrl || info.releaseUrl);
-    }
+    bindReleaseLink(dlBtn, info.downloadUrl || info.releaseUrl);
   }
 
   if (ghBtn) {

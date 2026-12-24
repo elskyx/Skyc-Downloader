@@ -1,9 +1,13 @@
 package com.skyc.downloader;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Base64;
@@ -184,6 +188,18 @@ public class MainActivity extends BridgeActivity {
             }
         }
 
+        /** Android 10 and older need the user's permission to write to shared storage. */
+        private void requireStorageAccess() {
+            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.Q) return;
+            String permission = Manifest.permission.WRITE_EXTERNAL_STORAGE;
+            if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
+            if (context instanceof Activity) {
+                Activity activity = (Activity) context;
+                activity.runOnUiThread(() -> activity.requestPermissions(new String[]{ permission }, 4101));
+            }
+            throw new SecurityException("Allow storage access, then download again.");
+        }
+
         @JavascriptInterface
         public String downloadFileNative(String jsonPayload) {
             File staging = null;
@@ -191,6 +207,7 @@ public class MainActivity extends BridgeActivity {
                 JSONObject payload = new JSONObject(jsonPayload);
                 String filename = payload.getString("filename");
                 String subfolder = payload.optString("subfolder", "Movies/Skyc");
+                requireStorageAccess();
 
                 File root = Environment.getExternalStorageDirectory().getCanonicalFile();
                 File folder = new File(subfolder);
@@ -206,10 +223,11 @@ public class MainActivity extends BridgeActivity {
                 }
 
                 File targetFile;
+                String finalName;
                 try (Response response = openMedia(payload)) {
                     ResponseBody body = response.body();
                     String ext = checkMedia(response, payload.optString("kind"), MediaFile.extension(filename));
-                    targetFile = new File(targetDir, MediaFile.withExtension(filename, ext));
+                    finalName = MediaFile.withExtension(filename, ext);
 
                     // Keep the media extension for scoped storage and rename only on success.
                     staging = File.createTempFile(".skyc-", ext.isEmpty() ? ".part" : "." + ext, targetDir);
@@ -230,7 +248,11 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
 
-                if (!staging.renameTo(targetFile)) throw new IOException("Cannot finalize download");
+                targetFile = MediaFile.reserve(targetDir, finalName);
+                if (!staging.renameTo(targetFile)) {
+                    targetFile.delete();
+                    throw new IOException("Cannot finalize download");
+                }
                 staging = null;
                 scanFile(targetFile.getAbsolutePath());
 

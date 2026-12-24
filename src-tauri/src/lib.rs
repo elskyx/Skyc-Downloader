@@ -133,6 +133,27 @@ fn download_directory(folder: &str, filename: &str) -> Result<std::path::PathBuf
     Ok(base.ok_or("Media directory unavailable")?.join(parts.as_path()))
 }
 
+/// Saves the temporary file as `filename`, or as "name (2).ext" and so on. Never replaces a file.
+fn keep_as(mut temp: tempfile::TempPath, dir: &std::path::Path, filename: &str) -> Result<(std::path::PathBuf, String), String> {
+    let ext = media::extension(filename);
+    let (stem, dot_ext) = match ext {
+        "" => (filename, String::new()),
+        _ => (&filename[..filename.len() - ext.len() - 1], format!(".{ext}")),
+    };
+    let mut name = filename.to_string();
+    let mut number = 1;
+    loop {
+        let target = dir.join(&name);
+        match temp.persist_noclobber(&target) {
+            Ok(()) => return Ok((target, name)),
+            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => temp = e.path,
+            Err(e) => return Err(e.error.to_string()),
+        }
+        number += 1;
+        name = format!("{stem} ({number}){dot_ext}");
+    }
+}
+
 #[tauri::command]
 async fn save_media_file(filename: String, subfolder: String, bytes: Vec<u8>) -> Result<String, String> {
     use std::io::Write;
@@ -142,10 +163,9 @@ async fn save_media_file(filename: String, subfolder: String, bytes: Vec<u8>) ->
 
     fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
 
-    let target_file = target_dir.join(&filename);
     let mut temp = tempfile::NamedTempFile::new_in(&target_dir).map_err(|e| e.to_string())?;
     temp.write_all(&bytes).map_err(|e| e.to_string())?;
-    temp.persist(&target_file).map_err(|e| e.to_string())?;
+    let (target_file, _) = keep_as(temp.into_temp_path(), &target_dir, &filename)?;
 
     Ok(target_file.to_string_lossy().to_string())
 }
@@ -278,9 +298,7 @@ async fn stream_to_disk(
     };
     file.flush().await.map_err(|e| format!("Stream flush failed: {e}"))?;
     drop(file);
-    let filename = media::with_extension(&filename, &ext);
-    let target_file = target_dir.join(&filename);
-    path.persist(&target_file).map_err(|e| e.to_string())?;
+    let (target_file, filename) = keep_as(path, &target_dir, &media::with_extension(&filename, &ext))?;
 
     Ok(DownloadResult {
         path: target_file.to_string_lossy().to_string(),
@@ -416,6 +434,19 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_taken_name_gets_a_number() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().display().to_string();
+        let mut media = b"\0\0\0\x18ftypmp42".to_vec();
+        media.resize(2048, 0);
+        for expected in ["Vol. 2 final.mp4", "Vol. 2 final (2).mp4", "Vol. 2 final (3).mp4"] {
+            let saved = save_media_file("Vol. 2 final.mp4".into(), folder.clone(), media.clone()).await.unwrap();
+            assert_eq!(std::path::Path::new(&saved).file_name().unwrap(), expected);
+        }
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 3);
+    }
+
+    #[tokio::test]
     async fn interrupted_body_preserves_original_file() {
         let dir = tempfile::tempdir().unwrap();
         let target = dir.path().join("test.mp4");
@@ -426,8 +457,12 @@ mod tests {
             let result = stream_to_disk(request(url, "test.mp4", dir.path(), "file"), |_| {}).await;
             server.await.unwrap();
             assert_eq!(result.is_ok(), length == 3);
-            assert_eq!(fs::read_to_string(&target).unwrap(), if length == 3 { "abc" } else { "original" });
-            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+            assert_eq!(fs::read_to_string(&target).unwrap(), "original");
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), if length == 3 { 2 } else { 1 });
+            if let Ok(saved) = result {
+                assert_eq!(saved.filename, "test (2).mp4");
+                assert_eq!(fs::read_to_string(dir.path().join(&saved.filename)).unwrap(), "abc");
+            }
         }
     }
 }

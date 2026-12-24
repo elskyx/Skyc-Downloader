@@ -105,7 +105,7 @@
             "name": "What happens when a social platform updates its algorithms or breaks scrapers?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Skyc includes an OTA (Over-The-Air) scraper hot-patching system that pulls updated extractor scripts silently in the background without requiring full app updates."
+              "text": "Scrapers ship inside the app. When a platform changes, the fix arrives in a new Skyc release that you install. Skyc never downloads code in the background and runs it."
             }
           },
           {
@@ -168,8 +168,8 @@
                   <p class="dropdown-card-desc">Modern client-side app interface optimized for Android, Windows, and CLI.</p>
                 </a>
                 <a href="#architecture" class="dropdown-card" role="menuitem">
-                  <div class="dropdown-card-title">OTA Scraper Hot-Patching</div>
-                  <p class="dropdown-card-desc">Automatic background recipe updates without requiring app store re-installation.</p>
+                  <div class="dropdown-card-title">Built-In Scrapers</div>
+                  <p class="dropdown-card-desc">Extractors ship with the app and never run code fetched from the internet.</p>
                 </a>
               </div>
             </div>
@@ -313,7 +313,7 @@
         <ul class="drawer-links">
           <li><a href="#how-it-works" class="drawer-link">Zero-Cloud Scrapers</a></li>
           <li><a href="#showcase" class="drawer-link">Multi-Platform Suite</a></li>
-          <li><a href="#architecture" class="drawer-link">OTA Scraper Hot-Patching</a></li>
+          <li><a href="#architecture" class="drawer-link">Built-In Scrapers</a></li>
         </ul>
       </div>
 
@@ -429,8 +429,8 @@
             <span class="metric-lbl">Tracking or Cloud Logs</span>
           </div>
           <div class="metric-item">
-            <span class="metric-val">OTA</span>
-            <span class="metric-lbl">Hot-Patch Updates</span>
+            <span class="metric-val">GPL-3.0</span>
+            <span class="metric-lbl">Open Source</span>
           </div>
         </div>
       </div>
@@ -537,7 +537,7 @@
                   <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">TikTok & Douyin</h3>
             <p class="platform-detail">HD videos without watermark, slide photos, audio extraction, and original captions.</p>
@@ -556,7 +556,7 @@
                   <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Instagram & Threads</h3>
             <p class="platform-detail">Reels, Stories, full carousels with multi-photo download, and Instant Merge to PDF.</p>
@@ -575,7 +575,7 @@
                   <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">YouTube & Shorts</h3>
             <p class="platform-detail">Shorts, 1080p/4K video formats, auto-demuxing audio tracks, and chapter metadata.</p>
@@ -594,7 +594,7 @@
                   <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.494 17.306a.754.754 0 0 1-1.037.25c-2.839-1.734-6.41-2.127-10.618-1.166a.75.75 0 1 1-.336-1.462c4.61-1.054 8.57-.611 11.74 1.332a.753.753 0 0 1 .251 1.046zm1.466-3.26a.94.94 0 0 1-1.295.31c-3.25-1.998-8.204-2.576-12.049-1.41a.942.942 0 0 1-.555-1.802c4.394-1.334 9.873-.687 13.589 1.597a.94.94 0 0 1 .31 1.305zm.126-3.393c-3.896-2.314-10.32-2.527-14.043-1.396a1.127 1.127 0 1 1-.655-2.158c4.279-1.299 11.397-1.045 15.892 1.623a1.127 1.127 0 0 1-1.194 1.931z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Spotify Music</h3>
             <p class="platform-detail">Lossless .FLAC and 320kbps audio with complete ID3 tags, artist metadata, and original artwork.</p>
@@ -613,7 +613,7 @@
                   <path d="M22 4.1a1 1 0 0 0-.82-.98l-12-2A1 1 0 0 0 8 2.1v12.22A4.5 4.5 0 0 0 5.5 14 4.5 4.5 0 1 0 10 18.5V7.63l10 1.67v6.02A4.5 4.5 0 0 0 17.5 15a4.5 4.5 0 1 0 4.5 4.5V4.1z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Apple Music</h3>
             <p class="platform-detail">Lossless audio stream identification, album tracklists, and spatial audio tags.</p>
@@ -632,7 +632,7 @@
                   <path d="M12 0a12 12 0 0 0-4.37 23.18c-.07-.94-.13-2.39.03-3.42l1.09-4.63s-.28-.56-.28-1.38c0-1.29.75-2.26 1.68-2.26.79 0 1.17.6 1.17 1.31 0 .8-.51 1.99-.77 3.1-.22.92.46 1.68 1.37 1.68 1.64 0 2.9-1.73 2.9-4.23 0-2.21-1.59-3.76-3.86-3.76-2.63 0-4.17 1.97-4.17 4.01 0 .79.31 1.64.69 2.11.08.09.09.18.06.32l-.26 1.07c-.04.18-.15.22-.34.13-1.26-.59-2.05-2.42-2.05-3.9 0-3.17 2.3-6.09 6.65-6.09 3.49 0 6.2 2.49 6.2 5.81 0 3.47-2.19 6.26-5.22 6.26-1.02 0-1.98-.53-2.31-1.15l-.63 2.4c-.23.88-.85 1.98-1.27 2.66A12 12 0 1 0 12 0z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Pinterest</h3>
             <p class="platform-detail">Original uncompressed resolution images, animated GIFs, and video pins.</p>
@@ -651,7 +651,7 @@
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">X (Twitter)</h3>
             <p class="platform-detail">High bitrate video streams, photo sets, GIFs, and media quote threads.</p>
@@ -670,7 +670,7 @@
                   <path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Reddit</h3>
             <p class="platform-detail">DASH audio+video stream merging, galleries, and high-res image albums.</p>
@@ -689,7 +689,7 @@
                   <path d="M4.94 0A4.953 4.953 0 0 0 0 4.94v14.12A4.953 4.953 0 0 0 4.94 24h14.12A4.953 4.953 0 0 0 24 19.06c-.014 1.355 0-14.12 0-14.12A4.953 4.953 0 0 0 19.06 0Zm1.783 5.465h.904a.37.37 0 0 1 .31.17l.752 1.17a6.172 6.172 0 0 1 10.01 4.834 6.172 6.172 0 0 1-9.394 5.265v2.016a.37.37 0 0 1-.37.367H6.724a.37.37 0 0 1-.37-.367V5.834a.37.37 0 0 1 .37-.37m5.804 2.951a3.222 3.222 0 1 0-.002 6.443 3.222 3.222 0 0 0 .002-6.443"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Pixiv & Manga</h3>
             <p class="platform-detail">High-res illustrations, multi-page manga chapters, and automated PDF merging.</p>
@@ -707,7 +707,7 @@
                   <path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Bilibili</h3>
             <p class="platform-detail">Anime clips, multi-part video streams, and audio extraction with zero geographic blocks.</p>
@@ -725,7 +725,7 @@
                   <path d="M1.175 12.225c-.097 0-.175.08-.175.177v5.2c0 .098.078.176.175.176s.175-.078.175-.176v-5.2c0-.098-.078-.177-.175-.177zm1.385-1.28c-.12 0-.218.098-.218.218v7.4c0 .12.098.218.218.218s.218-.098.218-.218v-7.4c0-.12-.098-.218-.218-.218zm1.384-.963c-.143 0-.26.117-.26.26v9.33c0 .142.117.26.26.26s.26-.118.26-.26v-9.33c0-.143-.117-.26-.26-.26zm1.385-.568c-.167 0-.302.135-.302.302v10.463c0 .167.135.302.302.302s.302-.135.302-.302V9.716c0-.167-.135-.302-.302-.302zm1.385-.43c-.19 0-.345.155-.345.345v11.324c0 .19.155.345.345.345s.345-.155.345-.345V9.329c0-.19-.155-.345-.345-.345zm1.385-.184c-.214 0-.388.174-.388.388v11.692c0 .214.174.388.388.388s.388-.174.388-.388V9.145c0-.214-.174-.388-.388-.388zm1.384.144c-.238 0-.43.193-.43.43v11.404c0 .238.192.43.43.43s.43-.192.43-.43V9.575c0-.237-.192-.43-.43-.43zm1.385.207c-.26 0-.473.212-.473.473v10.985c0 .26.213.473.473.473s.473-.213.473-.473V10.255c0-.261-.213-.473-.473-.473zm1.385.49c-.285 0-.516.231-.516.516v9.98c0 .284.231.515.516.515s.516-.231.516-.516v-9.98c0-.285-.231-.516-.516-.516zm1.385.674c-.308 0-.558.25-.558.558v8.629c0 .308.25.558.558.558s.558-.25.558-.558v-8.63c0-.307-.25-.557-.558-.557zm2.46-.86c-.19 0-.376.02-.558.058v9.989h7.457c1.785 0 3.232-1.447 3.232-3.232 0-1.785-1.447-3.232-3.232-3.232-.234 0-.46.027-.678.077-.384-2.128-2.247-3.66-4.221-3.66z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">SoundCloud</h3>
             <p class="platform-detail">Independent mixes, lossless HLS stream captures, and full track metadata.</p>
@@ -743,7 +743,7 @@
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Facebook Watch</h3>
             <p class="platform-detail">Public reels, HD video posts, and full-resolution photo posts.</p>
@@ -761,7 +761,7 @@
                   <path d="M0 18.75l7.437-13.5h16.563l-7.438 13.5z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Bandcamp</h3>
             <p class="platform-detail">Independent artist discographies, FLAC/MP3 digital albums, and liner notes.</p>
@@ -780,7 +780,7 @@
                   <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12c0-5.523-4.477-10-10-10z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">RedNote (Xiaohongshu)</h3>
             <p class="platform-detail">High-definition lifestyle image albums, travel notes, and non-watermarked videos.</p>
@@ -799,7 +799,7 @@
                   <path d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">Bluesky</h3>
             <p class="platform-detail">AT Protocol video posts, image attachments, and media feeds.</p>
@@ -819,7 +819,7 @@
                   <path d="m8 17 4 4 4-4"/>
                 </svg>
               </div>
-              <span class="platform-status">OTA Active</span>
+              <span class="platform-status">Supported</span>
             </div>
             <h3 class="platform-name">TeraBox & Cloud</h3>
             <p class="platform-detail">Batch direct link extraction, resume support, and unthrottled downloads.</p>
@@ -895,7 +895,7 @@
                   <div class="phone-screen">
                     <div class="app-ui-header">
                       <span class="app-ui-logo">Skyc</span>
-                      <span class="app-ui-badge">OTA 1.8.96</span>
+                      <span class="app-ui-badge">v1.8.96</span>
                     </div>
                     <div class="app-ui-card">
                       <div class="app-ui-chip">Clipboard Link Detected</div>
@@ -1074,7 +1074,7 @@
               </tr>
               <tr>
                 <td class="td-feat">Scraper Updates</td>
-                <td class="td-good"><span class="badge-good">OTA Hot-Patch</span> Background fix without reinstalls</td>
+                <td class="td-good"><span class="badge-good">Built-in</span> Fixed by installing the new release</td>
                 <td class="td-bad"><span class="badge-bad">Brittle</span> Down for days whenever TikTok changes API</td>
               </tr>
               <tr>
@@ -1299,7 +1299,7 @@
               </svg>
             </summary>
             <div class="faq-answer">
-              <p>Skyc features an integrated <strong>Over-The-Air (OTA) Hot-Patching</strong> engine. When TikTok, Instagram, or YouTube alter their token signatures, the community updates the scraper bundle in the official GitHub repository. Skyc downloads this micro-bundle silently on app launch, restoring functionality without requiring full APK or .exe reinstallations.</p>
+              <p>Scrapers ship inside the app. When TikTok, Instagram, or YouTube change how their pages work, the fix is published as a new release on GitHub, and you install the new APK or .exe. Skyc never downloads code in the background and runs it.</p>
             </div>
           </details>
 
@@ -1370,7 +1370,7 @@
         <ul>
           <li><a href="#how-it-works">How It Works</a></li>
           <li><a href="#showcase">Desktop & Mobile</a></li>
-          <li><a href="#architecture">OTA Architecture</a></li>
+          <li><a href="#architecture">Architecture</a></li>
           <li><a href="#platforms">Supported Platforms</a></li>
         </ul>
       </nav>

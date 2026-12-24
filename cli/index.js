@@ -201,8 +201,8 @@ async function run() {
       const res = await compileImagesToPdf(data.photos, destPdf, (pct) => {
         s.message(`Compiling PDF (${pct}%)...`);
       });
-      s.stop(`PDF compiled to ${pc.green(destPdf)}`);
-      addToHistory({ title: data.title, platform: data.platform, size: res.size, path: destPdf, timestamp: Date.now() });
+      s.stop(`PDF compiled to ${pc.green(res.path)}`);
+      addToHistory({ title: data.title, platform: data.platform, size: res.size, path: res.path, timestamp: Date.now() });
       p.outro("All tasks complete!");
       return;
     }

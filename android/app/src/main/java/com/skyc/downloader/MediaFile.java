@@ -1,5 +1,6 @@
 package com.skyc.downloader;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -171,6 +172,27 @@ final class MediaFile {
     static String extension(String name) {
         Matcher match = EXTENSION.matcher(name);
         return match.find() ? match.group(1) : "";
+    }
+
+    /**
+     * Creates an empty file for `name`, or for "name (2).ext" and so on, so that the
+     * download renamed over it replaces nothing. Creating is atomic; a check is not.
+     */
+    static File reserve(File dir, String name) throws IOException {
+        String ext = extension(name);
+        String stem = ext.isEmpty() ? name : name.substring(0, name.length() - ext.length() - 1);
+        String dotExt = ext.isEmpty() ? "" : "." + ext;
+        File file = new File(dir, name);
+        for (int number = 2; number < 1000; number++) {
+            try {
+                if (file.createNewFile()) return file;
+            } catch (IOException refused) {
+                // Android can refuse, instead of answering false, for a file of an earlier install.
+                if (!file.exists()) throw refused;
+            }
+            file = new File(dir, stem + " (" + number + ")" + dotExt);
+        }
+        throw new IOException("Too many files are already named " + name);
     }
 
     /** Replaces the extension of a file name when the check returned another one. */

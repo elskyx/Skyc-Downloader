@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
       },
       {
         src: 'assets/snapshots/skyc-downloader-settings.png',
-        alt: 'Skyc Downloader Zero-Cloud Storage & OTA Settings'
+        alt: 'Skyc Downloader Zero-Cloud Storage Settings'
       }
     ];
 
