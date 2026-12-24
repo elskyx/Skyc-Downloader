@@ -1,6 +1,5 @@
 // public/js/modules/settings.js
 import { setBgAnimationMode } from "./bgAnimation.js";
-import { checkOtaScraperUpdate } from "./updateScrapers.js";
 import {
   checkForAppUpdates,
   updateSettingsViewStatus,
@@ -88,7 +87,7 @@ export function initSettings() {
       const val = cobaltInput.value.trim();
       if (!val) {
         localStorage.removeItem("skyc_cobalt_instance");
-        showToast("Custom Cobalt instance cleared (using default nodes)", "info");
+        showToast("Custom Cobalt instance removed. YouTube uses the public converter again.", "info");
       } else if (!val.startsWith("http://") && !val.startsWith("https://")) {
         showToast("Please enter a valid URL starting with https://", "warning");
       } else {
@@ -132,19 +131,6 @@ export function initSettings() {
     notifBtn.addEventListener("click", async () => {
       const granted = await requestNotificationPermission();
       updateNotificationUiState(notifBtn, notifDesc);
-    });
-  }
-
-  // 9. Check OTA Scraper Update Button
-  const otaBtn = document.getElementById("checkOtaScraperBtn");
-  if (otaBtn) {
-    otaBtn.addEventListener("click", async () => {
-      otaBtn.disabled = true;
-      otaBtn.textContent = "Checking...";
-      await checkOtaScraperUpdate(true);
-      otaBtn.disabled = false;
-      otaBtn.textContent = "Check Scraper Patch";
-      updateSettingsViewStatus();
     });
   }
 

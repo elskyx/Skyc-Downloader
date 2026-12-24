@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: http: asset: http://asset.localhost; media-src 'self' blob: https: asset: http://asset.localhost; connect-src 'self' https: ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Skyc Downloader — Save anything, From anywhere</title>
   <meta name="description" content="Skyc Downloader — Client-side media downloader app for Android, Windows, and CLI with a Mori-inspired theme." />
@@ -15,10 +16,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="css/style.css?v=1.8.95" />
+  <link rel="stylesheet" href="css/style.css?v=1.8.96" />
 
   <!-- PDF-Lib for Client-Side Photo-to-PDF compilation -->
-  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="js/vendor/pdf-lib.min.js"></script>
 </head>
 <body>
   <!-- Live Ambient Canvas Background -->
@@ -57,7 +58,7 @@
         </button>
         <button type="button" class="badge-status-pill" disabled>
           <span class="status-dot-pulse"></span>
-          <span id="headerOtaStatus">Core v1.8.95</span>
+          <span id="headerOtaStatus">Core v1.8.96</span>
         </button>
       </div>
     </header>
@@ -81,7 +82,7 @@
           <!-- Hero Greeting -->
           <div class="hero-greeting-container">
             <h1 class="hero-greeting">Save anything, <em>from anywhere.</em></h1>
-            <p class="hero-subtext">Download videos, music, and photos from 16+ platforms directly to your device.</p>
+            <p class="hero-subtext">Download videos, music, and photos from 16 platforms directly to your device.</p>
           </div>
 
           <!-- URL composer -->
@@ -219,7 +220,7 @@
               </button>
 
               <!-- Row 2: YOUTUBE & TWITTER -->
-              <button class="platform-card" data-platform="youtube" title="YouTube — 4K, 1080p, MP4 & MP3">
+              <button class="platform-card" data-platform="youtube" title="YouTube — MP4 up to 1080p & MP3">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
@@ -238,7 +239,7 @@
               </button>
 
               <!-- Row 3: SPOTIFY & BILIBILI -->
-              <button class="platform-card" data-platform="spotify" title="Spotify — 320kbps MP3 Audio & Metadata">
+              <button class="platform-card" data-platform="spotify" title="Spotify — Official 30-second previews (MP3)">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.503 17.309c-.215.353-.676.467-1.029.252-2.822-1.724-6.374-2.114-10.557-1.158-.403.092-.806-.157-.898-.56-.092-.403.157-.806.56-.898 4.582-1.047 8.508-.601 11.672 1.336.353.214.467.676.252 1.028zm1.47-3.262c-.27.44-.847.578-1.287.308-3.229-1.985-8.152-2.559-11.972-1.399-.497.151-1.029-.136-1.18-.633-.151-.497.136-1.029.633-1.18 4.368-1.325 9.792-.686 13.498 1.593.44.27.578.847.308 1.311zm.126-3.411c-3.872-2.299-10.26-2.511-13.966-1.385-.593.18-1.223-.158-1.403-.751-.18-.593.158-1.223.751-1.403 4.256-1.292 11.31-1.042 15.77 1.606.533.316.707 1.008.391 1.541-.316.533-1.008.708-1.543.392z"/>
@@ -247,7 +248,7 @@
                 <span class="platform-card-name">SPOTIFY</span>
               </button>
 
-              <button class="platform-card" data-platform="bilibili" title="Bilibili — 1080p Video & Audio Streams">
+              <button class="platform-card" data-platform="bilibili" title="Bilibili — MP4 videos in the quality offered without a login">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M17.813 4.653h.854c1.51 0 2.769 1.234 2.769 2.75v10.524c0 1.516-1.259 2.75-2.77 2.75H5.334c-1.511 0-2.77-1.234-2.77-2.75V7.403c0-1.516 1.259-2.75 2.77-2.75h.854l-1.332-1.333a.852.852 0 0 1 0-1.205.852.852 0 0 1 1.205 0l2.36 2.36a.85.85 0 0 1 .178.278h7.004a.85.85 0 0 1 .178-.278l2.36-2.36a.852.852 0 0 1 1.205 0 .852.852 0 0 1 0 1.205l-1.332 1.333zM7.747 9.873c-.702 0-1.272.57-1.272 1.273v2.036c0 .703.57 1.273 1.272 1.273.703 0 1.273-.57 1.273-1.273v-2.036c0-.703-.57-1.273-1.273-1.273zm8.506 0c-.703 0-1.273.57-1.273 1.273v2.036c0 .703.57 1.273 1.273 1.273.702 0 1.272-.57 1.272-1.273v-2.036c0-.703-.57-1.273-1.272-1.273z"/>
@@ -298,7 +299,7 @@
               </button>
 
               <!-- Row 6: APPLE MUSIC & FACEBOOK -->
-              <button class="platform-card" data-platform="applemusic" title="Apple Music — Tracks & Metadata">
+              <button class="platform-card" data-platform="applemusic" title="Apple Music — Official 30-second previews (M4A)">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M18.75 2.25H5.25A3 3 0 0 0 2.25 5.25v13.5a3 3 0 0 0 3 3h13.5a3 3 0 0 0 3-3V5.25a3 3 0 0 0-3-3zm-2.25 5.5v5.875a2.625 2.625 0 1 1-1.5-2.355V7.75l-6 1.5v5.875a2.625 2.625 0 1 1-1.5-2.355V7.25a1.125 1.125 0 0 1 .862-1.096l7.5-1.875A1.125 1.125 0 0 1 16.5 5.375v2.375z"/>
@@ -317,7 +318,7 @@
               </button>
 
               <!-- Row 7: BANDCAMP & PIXIV -->
-              <button class="platform-card" data-platform="bandcamp" title="Bandcamp — High-Quality Music & Albums">
+              <button class="platform-card" data-platform="bandcamp" title="Bandcamp — Public MP3 tracks & albums">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/>
@@ -356,7 +357,7 @@
             </div>
 
             <div class="supported-platforms-footer">
-              <span>Also supports SoundCloud, CapCut, direct MP4/MP3 media streams & 100% private zero-cloud extraction</span>
+              <span>Skyc has no server of its own. YouTube, TikTok, Twitter/X, and TeraBox links go to third-party services. So do Instagram, Douyin, and RedNote links when their own page can't be read.</span>
               <p class="app-copyright-note" style="margin-top: 0.5rem; font-size: 0.72rem; opacity: 0.75; font-family: var(--font-mono);">
                 &copy; 2026 Skyc Downloader &bull; <strong style="color: var(--accent-coral, #D97757);">ELSKYX</strong> &bull; Free &amp; Open Source (GPL-3.0)
               </p>
@@ -609,24 +610,6 @@
                 <button id="enableNotificationsBtn" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;">Enable</button>
               </div>
 
-              <!-- OTA Scraper Hot-Patching Row -->
-              <div class="settings-row">
-                <div class="settings-row-left">
-                  <div class="settings-row-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="23 4 23 10 17 10"/>
-                      <polyline points="1 20 1 14 7 14"/>
-                      <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
-                    </svg>
-                  </div>
-                  <div class="settings-row-texts">
-                    <span class="settings-row-label">OTA Scraper Hot-Patching</span>
-                    <span class="settings-row-desc">Update extractors without reinstalling app</span>
-                  </div>
-                </div>
-                <button id="checkOtaScraperBtn" class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;">Check Scraper Patch</button>
-              </div>
-
               <!-- Skyc Version & Update Check Row -->
               <div class="settings-row">
                 <div class="settings-row-left">
@@ -642,7 +625,7 @@
                       <span class="settings-row-label">Skyc Version</span>
                       <span id="settingsUpdateBadge" class="badge badge-success" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">Up to date</span>
                     </div>
-                    <span id="settingsAppVersion" class="settings-row-desc">v1.8.95</span>
+                    <span id="settingsAppVersion" class="settings-row-desc">v1.8.96</span>
                     <a id="releaseFallback" href="https://github.com/elskyx/Skyc-Downloader/releases/latest" target="_blank" rel="noopener noreferrer" hidden>Open Releases on GitHub</a>
                     <span id="settingsLinkStatus" class="settings-row-desc" role="status" hidden></span>
                     <span id="settingsLastCheckedTime" class="settings-row-desc" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.15rem;">Last checked: Just now</span>
@@ -692,7 +675,7 @@
           <!-- Settings View Footer Copyright -->
           <div class="settings-footer-copyright">
             <p>&copy; 2026 Skyc Downloader &bull; <strong style="color: var(--accent-coral, #D97757);">ELSKYX</strong> &bull; Free &amp; Open Source (GPL-3.0)</p>
-            <span>100% Zero-Cloud Client-Side Media Suite</span>
+            <span>Zero-Cloud Client-Side Media Suite</span>
           </div>
         </div>
       </section>
@@ -704,12 +687,12 @@
               <img src="assets/logos/concept-4-sky-capsule.svg" alt="Skyc Logo" width="40" height="40" />
               <div>
                 <h1 class="platforms-page-title">Supported Platforms</h1>
-                <p class="platforms-page-desc">16+ native zero-cloud extractors with direct client-side parsing</p>
+                <p class="platforms-page-desc">16 native extractors that run on your device</p>
               </div>
             </div>
             <div class="platforms-stats-pills">
               <span class="badge badge-terracotta">16 Extractors Active</span>
-              <span class="badge">100% Zero-Cloud</span>
+              <span class="badge">Zero-Cloud</span>
             </div>
           </div>
 
@@ -743,7 +726,7 @@
                 <span class="platform-card-name">INSTAGRAM</span>
               </button>
 
-              <button class="platform-card" data-platform="youtube" title="YouTube — 4K, 1080p, MP4 & MP3">
+              <button class="platform-card" data-platform="youtube" title="YouTube — MP4 up to 1080p & MP3">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
@@ -761,7 +744,7 @@
                 <span class="platform-card-name">TWITTER</span>
               </button>
 
-              <button class="platform-card" data-platform="spotify" title="Spotify — 320kbps MP3 Audio & Metadata">
+              <button class="platform-card" data-platform="spotify" title="Spotify — Official 30-second previews (MP3)">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.503 17.309c-.215.353-.676.467-1.029.252-2.822-1.724-6.374-2.114-10.557-1.158-.403.092-.806-.157-.898-.56-.092-.403.157-.806.56-.898 4.582-1.047 8.508-.601 11.672 1.336.353.214.467.676.252 1.028zm1.47-3.262c-.27.44-.847.578-1.287.308-3.229-1.985-8.152-2.559-11.972-1.399-.497.151-1.029-.136-1.18-.633-.151-.497.136-1.029.633-1.18 4.368-1.325 9.792-.686 13.498 1.593.44.27.578.847.308 1.311zm.126-3.411c-3.872-2.299-10.26-2.511-13.966-1.385-.593.18-1.223-.158-1.403-.751-.18-.593.158-1.223.751-1.403 4.256-1.292 11.31-1.042 15.77 1.606.533.316.707 1.008.391 1.541-.316.533-1.008.708-1.543.392z"/>
@@ -770,7 +753,7 @@
                 <span class="platform-card-name">SPOTIFY</span>
               </button>
 
-              <button class="platform-card" data-platform="bilibili" title="Bilibili — 1080p Video & Audio Streams">
+              <button class="platform-card" data-platform="bilibili" title="Bilibili — MP4 videos in the quality offered without a login">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M17.813 4.653h.854c1.51 0 2.769 1.234 2.769 2.75v10.524c0 1.516-1.259 2.75-2.77 2.75H5.334c-1.511 0-2.77-1.234-2.77-2.75V7.403c0-1.516 1.259-2.75 2.77-2.75h.854l-1.332-1.333a.852.852 0 0 1 0-1.205.852.852 0 0 1 1.205 0l2.36 2.36a.85.85 0 0 1 .178.278h7.004a.85.85 0 0 1 .178-.278l2.36-2.36a.852.852 0 0 1 1.205 0 .852.852 0 0 1 0 1.205l-1.332 1.333zM7.747 9.873c-.702 0-1.272.57-1.272 1.273v2.036c0 .703.57 1.273 1.272 1.273.703 0 1.273-.57 1.273-1.273v-2.036c0-.703-.57-1.273-1.273-1.273zm8.506 0c-.703 0-1.273.57-1.273 1.273v2.036c0 .703.57 1.273 1.273 1.273.702 0 1.272-.57 1.272-1.273v-2.036c0-.703-.57-1.273-1.272-1.273z"/>
@@ -818,7 +801,7 @@
                 <span class="platform-card-name">PINTEREST</span>
               </button>
 
-              <button class="platform-card" data-platform="applemusic" title="Apple Music — Tracks & Metadata">
+              <button class="platform-card" data-platform="applemusic" title="Apple Music — Official 30-second previews (M4A)">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M18.75 2.25H5.25A3 3 0 0 0 2.25 5.25v13.5a3 3 0 0 0 3 3h13.5a3 3 0 0 0 3-3V5.25a3 3 0 0 0-3-3zm-2.25 5.5v5.875a2.625 2.625 0 1 1-1.5-2.355V7.75l-6 1.5v5.875a2.625 2.625 0 1 1-1.5-2.355V7.25a1.125 1.125 0 0 1 .862-1.096l7.5-1.875A1.125 1.125 0 0 1 16.5 5.375v2.375z"/>
@@ -836,7 +819,7 @@
                 <span class="platform-card-name">FACEBOOK</span>
               </button>
 
-              <button class="platform-card" data-platform="bandcamp" title="Bandcamp — High-Quality Music & Albums">
+              <button class="platform-card" data-platform="bandcamp" title="Bandcamp — Public MP3 tracks & albums">
                 <span class="platform-icon-box">
                   <svg viewBox="0 0 24 24" fill="currentColor" class="platform-icon-svg">
                     <path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/>
@@ -874,7 +857,7 @@
             </div>
 
             <div class="supported-platforms-footer" style="margin-top: 1.5rem;">
-              <span>16+ Native zero-cloud extractors running 100% client-side in your browser</span>
+              <span>Skyc has no server of its own. YouTube, TikTok, Twitter/X, and TeraBox links go to third-party services. So do Instagram, Douyin, and RedNote links when their own page can't be read.</span>
               <p class="app-copyright-note" style="margin-top: 0.5rem; font-size: 0.72rem; opacity: 0.75; font-family: var(--font-mono);">
                 &copy; 2026 Skyc Downloader &bull; <strong style="color: var(--accent-coral, #D97757);">ELSKYX</strong> &bull; Free &amp; Open Source (GPL-3.0)
               </p>
@@ -965,7 +948,8 @@
     <!-- Dropup Tray -->
     <div id="bubbleDropupTray" class="bubble-dropup-tray">
       <div class="tray-header">
-        <span class="tray-title">Active Downloads</span>
+        <span class="tray-title">Downloads</span>
+        <button type="button" id="retryFailedBtn" class="btn btn-secondary" hidden>Retry failed</button>
       </div>
       <div id="trayTasksList" class="tray-tasks-list"></div>
     </div>
@@ -1058,10 +1042,10 @@
       <div class="update-modal-body">
         <div class="update-version-row">
           <div class="update-version-meta">
-            <span id="updateModalVersion" class="update-version-tag">v1.8.95</span>
+            <span id="updateModalVersion" class="update-version-tag">v1.8.96</span>
             <span id="updateModalTime" class="update-time-tag">Released just now</span>
           </div>
-          <span id="updateCurrentVersionTag" class="update-current-pill">Current: v1.8.95</span>
+          <span id="updateCurrentVersionTag" class="update-current-pill">Current: v1.8.96</span>
         </div>
 
         <div class="update-changelog-card">

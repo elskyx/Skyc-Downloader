@@ -16,6 +16,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # With another key, phones refuse the update until the old app is uninstalled.
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The signing secrets are missing. Follow docs/android-signing.md, then run this job again."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/skyc-release.p12"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -39,24 +51,25 @@ jobs:
           npx cap sync android
 
       - name: Build Android APK
+        env:
+          SKYC_KEYSTORE_FILE: ${{ runner.temp }}/skyc-release.p12
+          SKYC_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           cd android
-          bash gradlew :app:assembleDebug --no-daemon
+          bash gradlew :app:assembleRelease --no-daemon
 
-      - name: Prepare APK for Release
+      - name: Check the signature and prepare the APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Skyc-${{ github.ref_name }}.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Skyc-${{ github.ref_name }}.apk
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs Skyc-${{ github.ref_name }}.apk
 
-      - name: Upload APK to Release
-        uses: softprops/action-gh-release@v2
+      - name: Keep the APK for publishing
+        uses: actions/upload-artifact@v4
         with:
-          name: Skyc ${{ github.ref_name }}
-          body_path: RELEASE-NOTES.md
-          fail_on_unmatched_files: true
-          files: |
-            Skyc-${{ github.ref_name }}.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: skyc-android
+          path: Skyc-${{ github.ref_name }}.apk
+          if-no-files-found: error
 
   build-windows:
     name: Build Windows Desktop (${{ matrix.arch }})
@@ -103,14 +116,40 @@ jobs:
             Copy-Item $msi.FullName "release-files/Skyc_${tag}_${{ matrix.arch }}.msi"
           }
 
-      - name: Upload Windows Installers to Release
+      - name: Keep the installers for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyc-windows-${{ matrix.arch }}
+          path: release-files/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    # A release with a file missing breaks download links, so wait for every build.
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the release notes
+        uses: actions/checkout@v4
+
+      - name: Collect the builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: skyc-*
+          path: release-files
+          merge-multiple: true
+
+      - name: Upload to Release
         uses: softprops/action-gh-release@v2
         with:
           name: Skyc ${{ github.ref_name }}
           body_path: RELEASE-NOTES.md
           fail_on_unmatched_files: true
           files: |
-            release-files/Skyc_*_${{ matrix.arch }}-setup.exe
-            release-files/Skyc_*_${{ matrix.arch }}.msi
+            release-files/Skyc-${{ github.ref_name }}.apk
+            release-files/Skyc_*_x64-setup.exe
+            release-files/Skyc_*_x64.msi
+            release-files/Skyc_*_x86-setup.exe
+            release-files/Skyc_*_x86.msi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

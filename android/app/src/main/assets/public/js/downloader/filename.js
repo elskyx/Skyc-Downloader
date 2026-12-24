@@ -18,14 +18,15 @@ export function sanitizeFilename(title, maxLength = 80) {
   clean = clean.replace(/\s+/g, " ").replace(/_+/g, "_");
 
   if (clean.length > maxLength) {
-    clean = clean.substring(0, maxLength).trim();
+    // Half an emoji at the cut is not valid text, and native code refuses the name.
+    clean = clean.substring(0, maxLength).replace(/[\uD800-\uDBFF]$/, "").trim();
   }
 
   return clean || `skyc_${Date.now()}`;
 }
 
 /**
- * Determines target folder based on media type (Movies/Skyc, Music/Skyc, Pictures/Skyc)
+ * Determines target folder based on media type (Movies, Music, Pictures or Download)
  */
 export function getMediaTargetDirectory(mediaType) {
   let custom = null;
@@ -43,5 +44,21 @@ export function getMediaTargetDirectory(mediaType) {
   if (type === "photo" || type === "image" || type === "pdf") {
     return "Pictures/Skyc";
   }
+  // Android accepts archives and documents only in the shared Download folder.
+  if (type === "file") return "Download/Skyc";
   return "Movies/Skyc";
+}
+
+/** Everything the download needs to know about the option picked from a post. */
+export function downloadTarget(data, option) {
+  const kind = option.type || "video";
+  const title = option.title || data.title;
+  const ext = option.ext || (kind === "audio" ? "mp3" : "mp4");
+  return {
+    title,
+    kind,
+    headers: option.headers || {},
+    filename: `${sanitizeFilename(title)}.${ext}`,
+    subfolder: getMediaTargetDirectory(kind),
+  };
 }

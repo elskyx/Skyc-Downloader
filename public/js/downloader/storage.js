@@ -1,5 +1,35 @@
 // public/js/downloader/storage.js
-import { showToast } from "../utils/index.js";
+import { checkMediaFile, withExtension, MEDIA_PREFIX_BYTES } from "../utils/mediaFile.js";
+import { withRetry } from "../utils/retry.js";
+
+const asError = err => (err instanceof Error ? err : new Error(String(err)));
+const baseName = path => String(path).split(/[\\/]/).pop();
+
+/** "name.ext", or "name (2).ext" and so on when the folder already holds it. */
+async function freeName(Filesystem, folder, filename) {
+  const [, stem, ext] = filename.match(/^(.*?)(\.[A-Za-z0-9]{1,5})?$/);
+  for (let number = 1; ; number++) {
+    const name = number === 1 ? filename : `${stem} (${number})${ext || ""}`;
+    const taken = await Filesystem.stat({ path: `${folder}/${name}`, directory: "DOCUMENTS" })
+      .then(() => true, () => false);
+    if (!taken) return name;
+  }
+}
+
+/** Reads a complete media file and tells which extension it should have. */
+async function readMedia(response, { kind, ext }) {
+  if (!response.ok || response.status === 206) {
+    throw new Error("Media request failed (HTTP " + response.status + ").");
+  }
+  const blob = await response.blob();
+  const expected = response.headers.get("content-length");
+  if (!blob.size || (expected && !response.headers.has("content-encoding") && Number(expected) !== blob.size)) {
+    throw new Error("Empty or incomplete download.");
+  }
+  const prefix = new Uint8Array(await blob.slice(0, MEDIA_PREFIX_BYTES).arrayBuffer());
+  const mime = response.headers.get("content-type") || "";
+  return { blob, ext: checkMediaFile(prefix, { kind, ext, mime }) };
+}
 
 /**
  * High-performance streaming media downloader and storage coordinator.
@@ -7,17 +37,25 @@ import { showToast } from "../utils/index.js";
  * and eliminate large JavaScript memory buffers:
  * 1. Windows Tauri Desktop: Reqwest native chunk streaming directly to user folder
  * 2. Android: OkHttp native bridge streaming directly to public media storage + MediaScanner
- * 3. Web: fetch blob with automatic anchor download fallback for CORS-isolated hosts
+ * 3. Web: validate the response before handing the file to the browser
+ *
+ * Every transport checks the first bytes against `kind` ("video", "audio",
+ * "photo" or "file"). The returned `filename` has the extension the file really is.
+ * After a lost connection the download starts again; no partial file stays behind.
  */
-export async function downloadAndSaveMediaStream({
+export async function downloadAndSaveMediaStream(request) {
+  if (!request.url) throw new Error("No download URL provided");
+  return withRetry(() => transferMedia(request), { within: Infinity, label: "Download" });
+}
+
+async function transferMedia({
   url,
   filename,
   subfolder = "Movies/Skyc",
-  mimeType = "video/mp4",
+  kind = "",
+  headers = {},
   onProgress = () => {},
 }) {
-  if (!url) throw new Error("No download URL provided");
-
   // 1. Windows Tauri Desktop Native Streaming (Reqwest -> Tokio File)
   if (window.__TAURI__?.core?.invoke) {
     let unlisten = null;
@@ -45,14 +83,14 @@ export async function downloadAndSaveMediaStream({
         url,
         filename,
         subfolder,
+        kind,
+        headers,
       });
 
       onProgress(100, "Saved to device");
-      const savedPath = typeof res === "object" && res !== null ? res.path : res;
-      const fileSize = typeof res === "object" && res !== null ? res.file_size : 0;
-      return { success: true, path: savedPath, fileSize };
+      return { success: true, path: res.path, filename: res.filename, fileSize: res.file_size };
     } catch (err) {
-      throw err instanceof Error ? err : new Error(String(err));
+      throw asError(err);
     } finally {
       if (unlisten) unlisten();
     }
@@ -61,45 +99,41 @@ export async function downloadAndSaveMediaStream({
   // 2. Android Native Bridge Streaming (OkHttp -> Public Media File)
   if (window.SkycNativeHttp?.downloadFileNative) {
     onProgress(15, "Connecting Android native stream...");
-    const payload = JSON.stringify({ url, filename, subfolder });
+    const payload = JSON.stringify({ url, filename, subfolder, kind, headers });
     const res = JSON.parse(window.SkycNativeHttp.downloadFileNative(payload));
     if (!res?.success) throw new Error(res?.error || "Android download failed");
     onProgress(100, "Saved to device");
     return res;
   }
 
-  // 3. Web & WebView Hybrid Fallback
-  // Try fetching blob for seamless local save; if CORS restricts fetch, trigger browser download
-  try {
-    onProgress(20, "Fetching media stream...");
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-    const blob = await res.blob();
-    onProgress(85, "Saving media file...");
+  // An HTTP failure must never become a successful entry in the gallery.
+  // Browsers forbid a custom Referer, so `headers` only works in the apps.
+  onProgress(20, "Fetching media stream...");
+  const { blob, ext } = await readMedia(await fetch(url), { kind, ext: filename.split(".").pop() });
+  onProgress(85, "Preparing media file...");
+  const finalName = withExtension(filename, ext);
+  return { filename: finalName, ...await saveMediaFile({ data: blob, filename: finalName, subfolder }) };
+}
 
-    return await saveMediaFile({
-      data: blob,
-      filename,
-      subfolder,
-      mimeType: blob.type || mimeType,
-      onProgress,
-    });
-  } catch (fetchErr) {
-    console.warn("[Skyc Storage] Direct fetch failed (likely CORS), falling back to browser download dispatch:", fetchErr);
-    onProgress(90, "Triggering browser direct download...");
-
-    // Browser navigation download dispatch (bypasses CORS restrictions)
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-
-    return { success: true, path: filename, isExternalDispatch: true };
+/**
+ * Loads one picture into memory. The apps ask their native side, because many
+ * image hosts send no CORS header or expect a Referer.
+ */
+export async function fetchImageBytes({ url, headers = {} }) {
+  if (window.__TAURI__?.core?.invoke) {
+    try {
+      return new Uint8Array(await window.__TAURI__.core.invoke("fetch_image_bytes", { url, headers }));
+    } catch (err) {
+      throw asError(err);
+    }
   }
+  if (window.SkycNativeHttp?.fetchImageBytes) {
+    const res = JSON.parse(window.SkycNativeHttp.fetchImageBytes(JSON.stringify({ url, headers })));
+    if (!res?.success) throw new Error(res?.error || "Image download failed");
+    return Uint8Array.from(atob(res.data), char => char.charCodeAt(0));
+  }
+  const { blob } = await readMedia(await fetch(url), { kind: "photo", ext: "" });
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 /**
@@ -129,7 +163,8 @@ export async function saveMediaFile({
         reader.readAsDataURL(data instanceof Blob ? data : new Blob([data], { type: mimeType }));
       });
 
-      const fullPath = `${subfolder}/${filename}`;
+      const name = await freeName(Filesystem, subfolder, filename);
+      const fullPath = `${subfolder}/${name}`;
       await Filesystem.writeFile({
         path: fullPath,
         data: base64Data,
@@ -138,9 +173,9 @@ export async function saveMediaFile({
       });
 
       const dataSize = data.size || (data.byteLength ? data.byteLength : 0);
-      return { success: true, path: fullPath, fileSize: dataSize };
+      return { success: true, path: fullPath, filename: name, fileSize: dataSize };
     } catch (androidErr) {
-      console.warn("[Skyc Storage] Capacitor Filesystem failed, falling back:", androidErr);
+      throw new Error("Android could not save the file.", { cause: androidErr });
     }
   }
 
@@ -154,9 +189,9 @@ export async function saveMediaFile({
         subfolder,
         bytes,
       });
-      return { success: true, path: res, fileSize: bytes.length };
+      return { success: true, path: res, filename: baseName(res), fileSize: bytes.length };
     } catch (tauriErr) {
-      throw tauriErr instanceof Error ? tauriErr : new Error(String(tauriErr));
+      throw asError(tauriErr);
     }
   }
 
@@ -171,5 +206,5 @@ export async function saveMediaFile({
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
 
-  return { success: true, path: filename, fileSize: blob.size };
+  return { isExternalDispatch: true, filename, fileSize: blob.size };
 }

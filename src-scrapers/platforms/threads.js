@@ -1,57 +1,28 @@
 // src-scrapers/platforms/threads.js
+import { fetchPage, fetchPageWithUrl, finalError } from "../lib/http.js";
+import { metaContent } from "../lib/html.js";
+import { describePost, findPost } from "../lib/metaPost.js";
+import { withRetry } from "../lib/retry.js";
+
+const codeOf = url => url.match(/\/(?:post|t)\/([A-Za-z0-9_-]+)/)?.[1];
 
 export async function scrapeThreads(url, fetchClient) {
-  // Threads scraper via FastDl Threads API
-  try {
-    const res = await fetchClient({
-      method: "POST",
-      url: "https://threadsphotodownloader.com/api/threads",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      data: { url },
-    }, "ThreadsDownloader");
-
-    if (res?.media) {
-      const formats = [];
-      const photos = [];
-
-      res.media.forEach((item, idx) => {
-        if (item.type === "video") {
-          formats.push({
-            id: `threads_video_${idx + 1}`,
-            label: `Threads Video ${idx + 1}`,
-            quality: "HD",
-            type: "video",
-            ext: "mp4",
-            url: item.url,
-          });
-        } else {
-          photos.push({
-            id: `threads_photo_${idx + 1}`,
-            label: `Photo ${idx + 1}`,
-            url: item.url,
-            ext: "jpg",
-            type: "photo",
-          });
-        }
-      });
-
-      return {
-        platform: "threads",
-        title: res.caption || "Threads Post",
-        author: res.user?.username || "Threads User",
-        authorAvatar: res.user?.profile_pic || "",
-        thumbnail: photos[0]?.url || "",
-        duration: 0,
-        formats,
-        photos,
-        hasPdfOption: photos.length > 1,
-      };
+  return withRetry(async () => {
+    let code = codeOf(url);
+    let html;
+    if (code) {
+      html = await fetchPage(fetchClient, url, "Threads");
+    } else {
+      const page = await fetchPageWithUrl(fetchClient, url, "Threads");
+      html = page.html;
+      code = codeOf(page.url) || codeOf(metaContent(html, "og:url"));
     }
-  } catch (err) {
-    console.warn("[Skyc Scraper] Threads error:", err);
-  }
+    if (!code) throw finalError("Use the link of a Threads post.");
 
-  throw new Error("Threads media could not be extracted.");
+    const post = findPost(html, code);
+    if (!post) throw new Error("Threads did not show this post to visitors. It may be private or deleted.");
+    const media = describePost(post, "threads", "Threads Post");
+    if (!media) throw finalError("This Threads post has no photo or video.");
+    return media;
+  }, { label: "Threads" });
 }

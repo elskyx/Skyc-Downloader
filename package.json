@@ -1,6 +1,6 @@
 {
   "name": "skyc-downloader",
-  "version": "1.8.95",
+  "version": "1.8.96",
   "description": "Skyc Downloader — Client-side media downloader app for Android, Windows, and CLI with a Claude-inspired theme.",
   "private": true,
   "repository": {
@@ -15,6 +15,8 @@
     "build:icons": "python scripts/generate-all-installer-logos.py",
     "serve": "npx serve public -l 3000",
     "cli": "node cli/index.js",
+    "test": "node --test tests/*.mjs",
+    "check:platforms": "node scripts/check-platforms.mjs",
     "android:sync": "npm run build:scrapers && npx cap sync android",
     "android:dev": "npm run android:sync && npx cap open android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease",

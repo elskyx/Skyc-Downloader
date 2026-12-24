@@ -3,7 +3,7 @@ import { analyzeUrl } from "./scrapers/index.js";
 import { cleanUrl } from "./utils/urlUtils.js";
 import { resolveDownloadUrl, needsAsyncResolving } from "./downloader/resolver.js";
 import { downloadAndSaveMediaStream } from "./downloader/storage.js";
-import { sanitizeFilename, getMediaTargetDirectory } from "./downloader/filename.js";
+import { downloadTarget } from "./downloader/filename.js";
 import { postProcessDownload } from "./downloader/postProcess.js";
 import { showToast, triggerHaptic } from "./utils/index.js";
 
@@ -87,24 +87,23 @@ document.addEventListener("DOMContentLoaded", async () => {
             dlUrl = await resolveDownloadUrl({ url: dlUrl });
           }
 
-          const ext = opt.ext || "mp4";
-          const filename = `${sanitizeFilename(data.title)}.${ext}`;
-          const subfolder = getMediaTargetDirectory(opt.type || "video");
+          const target = downloadTarget(data, opt);
+          const saved = await downloadAndSaveMediaStream({ ...target, url: dlUrl });
 
-          const saved = await downloadAndSaveMediaStream({
-            url: dlUrl,
-            filename,
-            subfolder,
-          });
-
+          if (saved.isExternalDispatch) {
+            showToast("Sent to browser. Check Downloads for progress.", "info");
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = "Download again";
+            return;
+          }
           await postProcessDownload({
-            title: data.title,
+            title: target.title,
             sourceUrl: dlUrl,
             platform: data.platform,
-            filename,
+            filename: saved.filename,
             savedPath: saved.path,
             fileSize: saved.fileSize || 0,
-            mediaType: opt.type || "video",
+            mediaType: target.kind,
             thumbnailUrl: data.thumbnail,
           });
 

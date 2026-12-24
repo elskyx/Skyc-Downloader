@@ -1,6 +1,6 @@
 # @elskyx/skyc
 
-Universal client-side media downloader CLI with a Claude-inspired aesthetic. Save watermark-free videos, music, and photos from 16+ platforms.
+Universal client-side media downloader CLI with a Claude-inspired aesthetic. Save watermark-free videos, music, and photos from 16 platforms.
 
 ## Installation
 
@@ -33,6 +33,8 @@ skyc https://www.tiktok.com/@user/video/123456789 -p
 # Pick best format automatically
 skyc <URL> -y
 ```
+
+An existing file is never replaced: the new one is saved as `Name (2).ext`.
 
 ## Supported Platforms
 

@@ -8,7 +8,6 @@ import { initAuthListeners, verifyAuth } from "./modules/authManager.js";
 import { initClipboardWatcher } from "./modules/intents.js";
 import { initDownloadBubble } from "./ui/downloadBubble.js";
 import { initPlayerControls } from "./components/player.js";
-import { checkOtaScraperUpdate } from "./modules/updateScrapers.js";
 import { initUpdateSystem } from "./modules/update.js";
 import { batchQueue } from "./modules/batchManager.js";
 import { triggerHaptic, showToast } from "./utils/index.js";
@@ -37,7 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
   safeInit("settings", initSettings);
   safeInit("authListeners", initAuthListeners);
   safeInit("playerControls", initPlayerControls);
-  safeInit("downloadBubble", initDownloadBubble);
+  safeInit("downloadBubble", () => initDownloadBubble(() => batchQueue.retryFailed()));
 
   // 4. Clipboard Intent Watcher
   const urlInput = document.getElementById("composerUrlInput");
@@ -61,11 +60,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 9. Update & Notification Engine (Monitors GitHub Releases & Repo Commits)
   safeInit("updateSystem", initUpdateSystem);
-
-  // 10. Background OTA Scraper Patch Check (silent)
-  setTimeout(() => {
-    safeInit("otaCheck", () => checkOtaScraperUpdate(false));
-  }, 3500);
 });
 
 function initHeaderThemeToggle() {

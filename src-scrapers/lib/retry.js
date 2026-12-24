@@ -1,48 +1,25 @@
 // src-scrapers/lib/retry.js
-// 429/5xx from the public extractor hosts is the normal failure mode, not an
-// exception worth bubbling up on the first try.
+import { withRetry } from "../../public/js/utils/retry.js";
 
-const RETRYABLE = /(429|too many requests|rate limit|503|502|timed out|ECONNRESET|fetch failed)/i;
-
-export function isRetryableError(err) {
-  const text = `${err?.message || err || ""} ${err?.status || ""} ${err?.statusCode || ""}`;
-  return RETRYABLE.test(text);
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-export async function withRetry(fn, { attempts = 3, baseDelay = 700, label = "request" } = {}) {
-  let lastErr;
-  for (let i = 0; i < attempts; i++) {
-    try {
-      return await fn(i);
-    } catch (err) {
-      lastErr = err;
-      if (i === attempts - 1 || !isRetryableError(err)) throw err;
-      const wait = baseDelay * 2 ** i + Math.floor(Math.random() * 250);
-      console.warn(`[Skyc Retry] ${label} failed (${err?.message || err}); retrying in ${wait}ms`);
-      await sleep(wait);
-    }
-  }
-  throw lastErr;
-}
+export { withRetry };
 
 /**
- * Runs resolvers in order and returns the first success. Rate-limit errors are
- * retried once per resolver before moving on, so a single 429 never kills the
- * whole extraction.
+ * Runs the sources in order and returns the first result. An error marked
+ * `final` (private post, no media) comes from the platform itself, so it ends
+ * the search and reaches the user unchanged.
  */
-export async function firstSuccess(resolvers, label = "extraction") {
+export async function firstSuccess(sources, label = "Media") {
   const errors = [];
-  for (const [name, run] of resolvers) {
+  for (const [name, run] of sources) {
     try {
-      const out = await withRetry(run, { attempts: isRetryableError(errors.at(-1)) ? 3 : 3, label: `${label}/${name}` });
-      if (out) return out;
+      const result = await withRetry(run, { label: `${label}/${name}` });
+      if (result) return result;
       errors.push(`${name}: empty result`);
     } catch (err) {
+      if (err?.final) throw err;
       errors.push(`${name}: ${err?.message || err}`);
-      console.warn(`[Skyc Scraper] ${label} server "${name}" failed:`, err?.message || err);
+      console.warn(`[Skyc Scraper] ${label} source "${name}" failed:`, err?.message || err);
     }
   }
-  throw new Error(`${label} failed on every server. ${errors.join(" | ")}`);
+  throw new Error(`${label} could not be read. ${errors.join(" | ")}`);
 }

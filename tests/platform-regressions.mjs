@@ -1,0 +1,129 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { checkMediaFile, detectPlatform, extractMedia, resolveMedia } from "../src-scrapers/index.js";
+
+const pageData = value => `<script type="application/json" data-sjs>${JSON.stringify(value)}</script>`;
+
+test("Threads reads the requested post from both official domains and rejects lookalikes", async () => {
+  const other = { code: "zzz", image_versions2: { candidates: [{ url: "https://example.org/other.jpg" }] } };
+  const post = { code: "abc", user: { username: "sample" }, image_versions2: { candidates: [
+    { url: "https://example.org/small.jpg", width: 320, height: 320 },
+    { url: "https://example.org/large.jpg", width: 1080, height: 1080 },
+  ] } };
+  for (const domain of ["threads.com", "threads.net"]) {
+    const result = await extractMedia(`https://www.${domain}/@sample/post/abc`, async () => pageData({ list: [other, { post }] }));
+    assert.equal(result.platform, "threads");
+    assert.deepEqual(result.photos.map(photo => photo.url), ["https://example.org/large.jpg"]);
+  }
+  assert.equal(detectPlatform("https://notthreads.com/"), "generic");
+  assert.equal(detectPlatform("https://threads.com.example.org/"), "generic");
+});
+
+test("Threads names a post without media instead of offering an empty download", async () => {
+  const post = { code: "abc", image_versions2: { candidates: [] }, video_versions: [] };
+  await assert.rejects(extractMedia("https://threads.com/@sample/post/abc", async () => pageData(post)), /no photo or video/);
+});
+
+test("Facebook picks the requested video, not a related one", async () => {
+  const video = (id, url) => ({ id, browser_native_hd_url: url, browser_native_sd_url: null });
+  const html = pageData([video("999999999", "https://example.org/related.mp4"), video("123456789", "https://example.org/wanted.mp4")]);
+  const result = await extractMedia("https://www.facebook.com/reel/123456789", async () => html);
+  assert.deepEqual(result.formats.map(format => format.url), ["https://example.org/wanted.mp4"]);
+});
+
+test("X lists MP4 files from the highest bitrate down and skips playlists", async () => {
+  const file = (size, bitrate) => ({ container: "mp4", bitrate, url: `https://video.example.org/vid/${size}/a.mp4` });
+  const formats = [{ container: "m3u8", url: "https://video.example.org/a.m3u8" }, file("640x360", 8), file("1920x1080", 99)];
+  const result = await extractMedia("https://x.com/a/status/123", async () => ({ tweet: { text: "Demo", media: { videos: [{ formats }] } } }));
+  assert.deepEqual(result.formats.map(format => format.quality), ["1080p", "360p"]);
+});
+
+test("YouTube reports a removed video early and resolves files through the converter", async () => {
+  const id = "abcdefghijk";
+  await assert.rejects(extractMedia(`https://youtu.be/${id}`, async () => { throw new Error("YouTube answered HTTP 404."); }), /no longer exists/);
+  const replies = [{ statusUrl: "https://example.org/job" }, { status: "pending", progress: 50 }, { status: "completed", downloadUrl: "https://example.org/file.mp3" }];
+  const link = await resolveMedia(`youtube_resolve:mp3:${id}`, async () => replies.shift(), { wait: async () => {} });
+  assert.equal(link, "https://example.org/file.mp3");
+});
+
+test("every media signature is judged as the shared table says", () => {
+  const rows = fs.readFileSync(new URL("./fixtures/media-signatures.tsv", import.meta.url), "utf8").trim().split(/\r?\n/).slice(1);
+  assert.ok(rows.length > 40);
+  for (const row of rows) {
+    const [hex, mime, kind, ext, expected] = row.split("\t");
+    const check = () => checkMediaFile(Buffer.from(hex, "hex"), { kind, ext, mime });
+    if (expected === "REJECT") assert.throws(check, undefined, row);
+    else assert.equal(check(), expected, row);
+  }
+});
+
+test("Bandcamp reads HTML and preserves query parameters in the audio URL", async () => {
+  const url = "https://sample.bandcamp.com/track/demo";
+  const audio = "https://example.org/demo.mp3?x=1&y=2";
+  const media = await extractMedia(url, async request => {
+    assert.equal(request.rawText, true);
+    const data = { artist: "A & B", trackinfo: [{ file: { "mp3-128": audio } }] };
+    const encoded = JSON.stringify(data).replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+    return '<script data-tralbum="' + encoded + '"></script>';
+  });
+  assert.equal(media.formats[0].url, audio);
+  assert.equal(media.author, "A & B");
+});
+
+test("Bandcamp rejects challenge pages and tracks without public audio", async t => {
+  t.mock.method(console, "warn", () => {});
+  for (const html of ['<title>Client Challenge</title>', '<script data-tralbum="{}"></script>']) {
+    await assert.rejects(extractMedia("https://sample.bandcamp.com/track/demo", async () => html));
+  }
+});
+
+const sample = "https://www.bilibili.com/video/BV1example/";
+const mp4 = "https://example.org/media.mp4?lang=en";
+const metadata = { data: { title: "Demo", cid: 10, pages: [{ page: 2, cid: 20, part: "Second" }] } };
+
+test("Bilibili resolves the selected part and returns the stream, not the API URL", async () => {
+  const seen = [];
+  const result = await extractMedia(sample + "?p=2", async request => {
+    seen.push(new URL(request.url));
+    if (seen.length === 1) return metadata;
+    return { data: {
+      quality: 64, accept_quality: [80, 64], accept_description: ["1080p", "720p"],
+      format: "mp4", durl: [{ url: mp4 }],
+    } };
+  });
+  assert.equal(seen.length, 2);
+  assert.equal(seen[1].pathname, "/x/player/playurl");
+  assert.equal(seen[1].searchParams.get("cid"), "20");
+  assert.equal(result.formats[0].url, mp4);
+  assert.equal(result.formats[0].quality, "720p");
+  assert.equal(result.title, "Second");
+});
+
+test("Bilibili rejects missing, split and unsupported playback sources", async () => {
+  for (const response of [
+    { code: -1 },
+    { data: { durl: [{ url: mp4 }, { url: mp4 }] } },
+    { data: { format: "flv", durl: [{ url: "https://example.org/demo.flv" }] } },
+    { data: { durl: [{ url: "https://example.org/player.json" }] } },
+  ]) {
+    await assert.rejects(extractMedia(sample, async request =>
+      request.url.includes("/view?") ? metadata : response), /Bilibili/);
+  }
+});
+
+for (const [url, source, html, expected] of [
+  ["https://xiaohongshu.com/explore/abc", "DLPandaRedNote",
+    '<img src="https://sns-webpic.example.org/demo.jpg?a=1&amp;b=2">', "https://sns-webpic.example.org/demo.jpg?a=1&b=2"],
+]) {
+  test(source + " handles raw HTML and JSON-wrapped HTML", async () => {
+    for (const response of [html, JSON.stringify({ data: html })]) {
+      const result = await extractMedia(url, async (request, name) => {
+        if (name !== source) return {};
+        assert.equal(request.rawText, true);
+        return response;
+      });
+      assert.equal((result.formats[0] || result.photos[0]).url, expected);
+    }
+  });
+}
