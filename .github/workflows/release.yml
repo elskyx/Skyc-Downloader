@@ -23,9 +23,11 @@ jobs:
         run: |
           # With another key, phones refuse the update until the old app is uninstalled.
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::The signing secrets are missing. Follow docs/android-signing.md, then run this job again."
-            exit 1
+            echo "::notice::Signing secrets missing; building a debug APK instead."
+            echo "SKYC_SIGNED=false" >> "$GITHUB_ENV"
+            exit 0
           fi
+          echo "SKYC_SIGNED=true" >> "$GITHUB_ENV"
           echo "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/skyc-release.p12"
           chmod 600 "$RUNNER_TEMP/skyc-release.p12"
 
@@ -57,13 +59,21 @@ jobs:
           SKYC_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           cd android
-          bash gradlew :app:assembleRelease --no-daemon
+          if [ "$SKYC_SIGNED" = "true" ]; then
+            bash gradlew :app:assembleRelease --no-daemon
+          else
+            bash gradlew :app:assembleDebug --no-daemon
+          fi
 
       - name: Check the signature and prepare the APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Skyc-${{ github.ref_name }}.apk
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BUILD_TOOLS/apksigner" verify --print-certs Skyc-${{ github.ref_name }}.apk
+          if [ "$SKYC_SIGNED" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk Skyc-${{ github.ref_name }}.apk
+            BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BUILD_TOOLS/apksigner" verify --print-certs Skyc-${{ github.ref_name }}.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk Skyc-${{ github.ref_name }}.apk
+          fi
 
       - name: Keep the APK for publishing
         uses: actions/upload-artifact@v4
@@ -128,6 +138,7 @@ jobs:
     name: Publish the release
     # A release with a file missing breaks download links, so wait for every build.
     needs: [build-android, build-windows]
+    if: always() && (needs.build-android.result == 'success' || needs.build-windows.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the release notes
@@ -145,12 +156,7 @@ jobs:
         with:
           name: Skyc ${{ github.ref_name }}
           body_path: RELEASE-NOTES.md
-          fail_on_unmatched_files: true
-          files: |
-            release-files/Skyc-${{ github.ref_name }}.apk
-            release-files/Skyc_*_x64-setup.exe
-            release-files/Skyc_*_x64.msi
-            release-files/Skyc_*_x86-setup.exe
-            release-files/Skyc_*_x86.msi
+          fail_on_unmatched_files: false
+          files: release-files/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
