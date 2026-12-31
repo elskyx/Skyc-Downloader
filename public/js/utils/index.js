@@ -38,6 +38,23 @@ export function triggerHaptic(type = "light") {
  * Display non-intrusive floating toast message
  */
 export function showToast(message, type = "info") {
+  // Dedupe: identical toast already on screen -> restart its timer, don't stack.
+  const existing = document.querySelectorAll("#toastContainer .toast-message");
+  for (const el of existing) {
+    if (el.textContent === message && el.classList.contains(`toast-${type}`)) {
+      clearTimeout(el._dismissTimer);
+      el.style.opacity = "1";
+      el.style.transform = "";
+      el._dismissTimer = setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-8px)";
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+      return;
+    }
+  }
+  while (existing.length >= 3) existing[0].remove();
+
   let container = document.getElementById("toastContainer");
   if (!container) {
     container = document.createElement("div");
@@ -54,7 +71,7 @@ export function showToast(message, type = "info") {
   container.appendChild(toast);
   triggerHaptic("light");
 
-  setTimeout(() => {
+  toast._dismissTimer = setTimeout(() => {
     toast.style.opacity = "0";
     toast.style.transform = "translateY(-8px)";
     setTimeout(() => toast.remove(), 250);

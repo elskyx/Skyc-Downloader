@@ -1,3 +1,14 @@
+Skyc v1.8.97 tersedia untuk Windows dan Android.
+
+- Notifikasi galat yang sama tidak lagi menumpuk belasan; pesan identik cukup memperbarui yang sudah tampil, maksimal tiga sekaligus.
+- Pratinjau gambar Pixiv kembali tampil (server gambar Pixiv menolak referer asing, sekarang dimuat tanpa referer).
+- Label format unduhan dibersihkan dari sisa `&nbsp;` yang bocor dan membuat kartu meluber.
+
+Windows 64-bit: unduh Skyc_1.8.97_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.8.97_x86-setup.exe.
+Android: unduh Skyc-v1.8.97.apk dan pasang di atas versi sebelumnya.
+
+---
+
 Skyc v1.8.96 tersedia untuk Windows dan Android.
 
 - YouTube, Facebook, Threads, Reddit, Pixiv, Bilibili, Bandcamp, dan Douyin kembali bisa diunduh.

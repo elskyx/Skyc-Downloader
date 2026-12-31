@@ -226,6 +226,7 @@ function renderAnalysisResult(data) {
   if (authorEl) authorEl.textContent = data.author || "Creator";
   if (platBadge) platBadge.textContent = getPlatformDisplayName(data.platform);
   if (thumbImg) {
+    thumbImg.referrerPolicy = "no-referrer"; // i.pximg.net 403s foreign referers
     thumbImg.src = data.thumbnail || "";
     thumbImg.style.display = data.thumbnail ? "block" : "none";
   }
@@ -261,7 +262,7 @@ function renderAnalysisResult(data) {
 
     formatsGrid.querySelectorAll(".format-option-card").forEach((c, index) => {
       const fmt = allOptions[index];
-      c.querySelector(".format-quality-label").textContent = fmt.label || fmt.quality || "Standard";
+      c.querySelector(".format-quality-label").textContent = String(fmt.label || fmt.quality || "Standard").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
       c.querySelector(".format-type-label").textContent = `${fmt.ext || "mp4"} • ${fmt.type || "media"}`.toUpperCase();
       c.addEventListener("click", () => {
         formatsGrid.querySelectorAll(".format-option-card").forEach((other) => other.classList.remove("selected"));
@@ -289,7 +290,7 @@ function setupCarousel(photos) {
   const nextBtn = document.getElementById("carouselNextBtn");
 
   function updateSlide() {
-    if (slideImg) slideImg.src = photos[currentSlideIndex].url;
+    if (slideImg) { slideImg.referrerPolicy = "no-referrer"; slideImg.src = photos[currentSlideIndex].url; }
     if (dotsContainer) {
       dotsContainer.innerHTML = photos
         .map((_, i) => `<div class="carousel-dot ${i === currentSlideIndex ? "active" : ""}"></div>`)
