@@ -1,14 +1,15 @@
 // public/js/utils/pdfHelper.js
+import { fetchImageBytes } from "../downloader/storage.js";
 
 /**
- * Compiles a list of image URLs or Blobs into a single PDF document
- * @param {Array<string>} imageUrls - List of image URLs
+ * Compiles the photos of a post into a single PDF document
+ * @param {Array<{url: string, headers?: object}>} photos - Photo options of the post
  * @param {string} title - Document title
  * @param {function} onProgress - Progress callback (percentage, text)
  * @returns {Promise<Blob>} Compiled PDF Blob
  */
-export async function compileImagesToPdf(imageUrls, title = "Skyc-Album", onProgress = () => {}) {
-  if (!imageUrls || imageUrls.length === 0) {
+export async function compileImagesToPdf(photos, title = "Skyc-Album", onProgress = () => {}) {
+  if (!photos || photos.length === 0) {
     throw new Error("No images provided for PDF compilation");
   }
 
@@ -22,16 +23,13 @@ export async function compileImagesToPdf(imageUrls, title = "Skyc-Album", onProg
     pdfDoc.setTitle(title);
     pdfDoc.setAuthor("Skyc Media Downloader");
 
-    const total = imageUrls.length;
+    const total = photos.length;
 
     for (let i = 0; i < total; i++) {
-      const url = imageUrls[i];
       onProgress(10 + Math.floor((i / total) * 80), `Embedding image ${i + 1} of ${total}...`);
 
       try {
-        const response = url instanceof Blob ? new Response(url) : await fetch(url);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
+        const bytes = await fetchImageBytes(photos[i]);
         let embeddedImg;
         if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
           embeddedImg = await pdfDoc.embedPng(bytes);

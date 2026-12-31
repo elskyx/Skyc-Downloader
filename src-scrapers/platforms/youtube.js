@@ -1,151 +1,123 @@
 // src-scrapers/platforms/youtube.js
+// YouTube asks automated clients to sign in, so Skyc does not read the player.
+// Analysis uses the official oEmbed data. The file itself comes from the user's
+// own Cobalt instance or, without one, from a public converter.
+import { CLIENT_UA, fetchJson, finalError } from "../lib/http.js";
+import { withRetry } from "../lib/retry.js";
 
-/**
- * Universal YouTube Media Scraper for Skyc
- * Replaces deprecated Cobalt v7 with multi-tiered resolution:
- * 1. Official YouTube OEmbed metadata extraction
- * 2. Async high-speed converter stream tokens (YtMp3 / Convert1s / Cobalt v10)
- * 3. Piped API progressive stream fallback
- */
+const CONVERTER = "https://hub.convert1s.com/api/download";
+const VIDEO_ID = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?(?:[^#]*&)?v=))([\w-]{11})/i;
+
+const FORMATS = [
+  { token: "1080p", label: "Video (up to 1080p)", quality: "1080p", type: "video", ext: "mp4" },
+  { token: "mp4", label: "Video (up to 720p)", quality: "720p", type: "video", ext: "mp4" },
+  { token: "360p", label: "Video (up to 360p)", quality: "360p", type: "video", ext: "mp4" },
+  { token: "mp3", label: "Audio Only (MP3 128kbps)", quality: "128kbps", type: "audio", ext: "mp3" },
+];
+
+const watchUrl = id => `https://www.youtube.com/watch?v=${id}`;
+
 export async function scrapeYouTube(url, fetchClient) {
-  // 1. Extract Video ID
-  const idMatch = url.match(
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|shorts\/|live\/))([a-zA-Z0-9_-]{11})/i
-  );
-  const videoId = idMatch ? idMatch[1] : null;
+  const id = url.match(VIDEO_ID)?.[1];
+  if (!id) throw new Error("Use the link of a YouTube video, short or live recording.");
 
-  if (!videoId) {
-    throw new Error("Invalid YouTube URL. Please provide a standard YouTube video, shorts, or live link.");
-  }
-
-  let title = "YouTube Video";
-  let author = "YouTube Creator";
-  let thumbnail = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-  let duration = 0;
-
-  // 2. High-speed OEmbed Metadata Fetch (Public, zero-auth, zero-CORS)
+  let info = {};
   try {
-    const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
-    const oembedData = await fetchClient({
-      method: "GET",
-      url: oembedUrl,
-      headers: {
-        Accept: "application/json",
-      },
-    }, "YouTube OEmbed");
-
-    if (oembedData && typeof oembedData === "object") {
-      if (oembedData.title) title = oembedData.title;
-      if (oembedData.author_name) author = oembedData.author_name;
-      if (oembedData.thumbnail_url) thumbnail = oembedData.thumbnail_url;
+    info = await fetchJson(fetchClient, `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl(id))}`, "YouTube");
+  } catch (err) {
+    // Videos with embedding turned off answer 401 and can still be saved.
+    if (/\b(400|404)\b|not found/i.test(err?.message || "")) {
+      throw finalError("This YouTube video is private or no longer exists.");
     }
-  } catch (oembedErr) {
-    console.warn("[Skyc YouTube] OEmbed metadata lookup note:", oembedErr?.message || oembedErr);
+    console.warn("[Skyc Scraper] YouTube details are unavailable:", err?.message || err);
   }
 
-  // 3. User-configured Custom Cobalt v10 Instance (if configured in Settings)
-  let customCobaltUrl = null;
-  if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
-    try {
-      customCobaltUrl = localStorage.getItem("skyc_cobalt_instance");
-    } catch (_) {}
-  }
-
-  if (customCobaltUrl && customCobaltUrl.startsWith("http")) {
-    try {
-      const cobaltEndpoint = customCobaltUrl.endsWith("/") ? customCobaltUrl : `${customCobaltUrl}/`;
-      const cobaltRes = await fetchClient({
-        method: "POST",
-        url: cobaltEndpoint,
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        data: {
-          url: `https://www.youtube.com/watch?v=${videoId}`,
-          videoQuality: "1080",
-          downloadMode: "auto",
-        },
-      }, "Custom Cobalt");
-
-      if (cobaltRes && (cobaltRes.url || cobaltRes.status === "tunnel" || cobaltRes.status === "redirect")) {
-        const streamUrl = cobaltRes.url;
-        return {
-          platform: "youtube",
-          title: cobaltRes.filename || title,
-          author,
-          thumbnail,
-          duration,
-          formats: [
-            {
-              id: "yt_1080p_cobalt",
-              label: "Video (1080p Full HD)",
-              quality: "1080p",
-              type: "video",
-              ext: "mp4",
-              url: streamUrl,
-            },
-            {
-              id: "yt_mp3_resolve",
-              label: "Audio Only (MP3 320kbps)",
-              quality: "320kbps",
-              type: "audio",
-              ext: "mp3",
-              url: `youtube_resolve:mp3:${videoId}`,
-            },
-          ],
-          photos: [],
-          hasPdfOption: false,
-        };
-      }
-    } catch (cobaltErr) {
-      console.warn("[Skyc YouTube] Custom Cobalt instance failed, using default multi-tiered resolvers:", cobaltErr);
-    }
-  }
-
-  // 4. Return Clean Verified Format List with Async Resolution Tokens
-  // The actual media stream is resolved when the user selects the format and clicks Download Now.
   return {
     platform: "youtube",
-    title,
-    author,
-    thumbnail,
-    duration,
-    formats: [
-      {
-        id: "yt_720p",
-        label: "Video (720p HD MP4)",
-        quality: "720p",
-        type: "video",
-        ext: "mp4",
-        url: `youtube_resolve:mp4:${videoId}`,
-      },
-      {
-        id: "yt_360p",
-        label: "Video (360p SD MP4)",
-        quality: "360p",
-        type: "video",
-        ext: "mp4",
-        url: `youtube_resolve:360p:${videoId}`,
-      },
-      {
-        id: "yt_mp3",
-        label: "Audio Only (MP3 320kbps)",
-        quality: "320kbps",
-        type: "audio",
-        ext: "mp3",
-        url: `youtube_resolve:mp3:${videoId}`,
-      },
-      {
-        id: "yt_1080p",
-        label: "Video (1080p Full HD)",
-        quality: "1080p",
-        type: "video",
-        ext: "mp4",
-        url: `youtube_resolve:1080p:${videoId}`,
-      },
-    ],
+    title: info?.title || "YouTube Video",
+    author: info?.author_name || "YouTube",
+    thumbnail: info?.thumbnail_url || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    duration: 0,
+    formats: FORMATS.map(({ token, ...format }) => ({ id: `yt_${token}`, ...format, url: `youtube_resolve:${token}:${id}` })),
     photos: [],
-    hasPdfOption: false,
   };
+}
+
+async function viaCobalt(instance, id, token, fetchClient) {
+  const res = await fetchClient({
+    method: "POST",
+    url: instance.replace(/\/*$/, "/"),
+    headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": CLIENT_UA },
+    data: {
+      url: watchUrl(id),
+      videoQuality: token === "1080p" ? "1080" : token === "360p" ? "360" : "720",
+      audioFormat: "mp3",
+      downloadMode: token === "mp3" ? "audio" : "auto",
+    },
+  }, "Cobalt");
+  if (!res?.url) throw new Error(res?.error?.code || "Cobalt returned no file.");
+  return res.url;
+}
+
+async function viaConverter(id, token, fetchClient, { onProgress, isCancelled, wait }) {
+  const quality = token === "mp4" ? "720p" : token;
+  const job = await withRetry(() => fetchClient({
+    method: "POST",
+    url: CONVERTER,
+    headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": CLIENT_UA },
+    data: {
+      url: watchUrl(id),
+      output: token === "mp3" ? { type: "audio", format: "mp3" } : { type: "video", format: "mp4", quality },
+      ...(token === "mp3" && { audio: { bitrate: "128k" } }),
+    },
+  }, "YouTube converter"), { label: "YouTube converter" });
+  if (!job?.statusUrl) throw new Error(job?.error?.message || "the converter did not accept this video");
+
+  const note = job.qualityChanged && job.selectedQuality ? `Best available is ${job.selectedQuality}` : "Preparing file";
+  const deadline = Date.now() + 5 * 60_000;
+  let misses = 0;
+  while (Date.now() < deadline) {
+    await wait(1500);
+    if (isCancelled()) throw new Error("Download cancelled");
+    let state;
+    try {
+      state = await fetchJson(fetchClient, job.statusUrl, "YouTube converter");
+      misses = 0;
+    } catch (err) {
+      // The conversion goes on while the connection drops for a moment.
+      if (++misses === 4) throw err;
+      continue;
+    }
+    if (state?.downloadUrl) return state.downloadUrl;
+    if (/fail|error/i.test(state?.status || "")) throw new Error(state.error?.message || state.message || "the conversion failed");
+    onProgress(Math.min(95, 20 + Math.round((state?.progress || 0) * 0.75)), note);
+  }
+  throw new Error("the conversion took longer than five minutes");
+}
+
+/** Turns a youtube_resolve:<format>:<id> token into a direct file link. */
+export async function resolveYouTube(token, fetchClient, {
+  onProgress = () => {}, isCancelled = () => false, cobaltUrl = "",
+  wait = ms => new Promise(resolve => setTimeout(resolve, ms)),
+} = {}) {
+  const [, format = "mp4", id = ""] = token.split(":");
+  if (!/^[\w-]{11}$/.test(id)) throw new Error("Invalid YouTube link. Analyze it again.");
+
+  const reasons = [];
+  if (/^https?:\/\//i.test(cobaltUrl)) {
+    onProgress(10, "Asking your Cobalt instance");
+    try {
+      return await viaCobalt(cobaltUrl, id, format, fetchClient);
+    } catch (err) {
+      reasons.push(`Cobalt: ${err?.message || err}`);
+    }
+  }
+  onProgress(15, "Preparing file");
+  try {
+    return await viaConverter(id, format, fetchClient, { onProgress, isCancelled, wait });
+  } catch (err) {
+    if (isCancelled()) throw err;
+    reasons.push(err?.message || String(err));
+  }
+  throw new Error(`YouTube file is not available right now (${reasons.join("; ")}). Try again later or set your own Cobalt instance.`);
 }

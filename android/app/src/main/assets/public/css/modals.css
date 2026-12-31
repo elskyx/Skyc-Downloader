@@ -7,9 +7,9 @@
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  background-color: rgba(20, 20, 19, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(20, 20, 19, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 90;
   display: flex;
   align-items: center;
@@ -19,6 +19,14 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-normal) var(--ease-smooth);
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .modal-backdrop-overlay {
+    background-color: rgba(20, 20, 19, 0.78);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .modal-backdrop-overlay.active {
@@ -40,12 +48,12 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  transform: translateY(16px) scale(0.97);
+  transform: translate3d(0, 16px, 0) scale(0.98);
   transition: transform var(--duration-normal) var(--ease-spring);
 }
 
 .modal-backdrop-overlay.active .modal-dialog-panel {
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .modal-header-row {
@@ -82,7 +90,9 @@
   border-radius: var(--radius-pill);
   border: 2px solid var(--border-strong);
   background: transparent;
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-spring);
 }
 
 .pin-dot.filled {
@@ -114,7 +124,10 @@
   justify-content: center;
   cursor: pointer;
   margin: 0 auto;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-smooth);
 }
 
 .pin-key-btn:hover {
@@ -378,7 +391,8 @@
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-smooth);
 }
 
 .update-banner-action-btn:hover {
@@ -399,7 +413,8 @@
   font-size: 0.95rem;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth);
 }
 
 .update-banner-close-btn:hover {

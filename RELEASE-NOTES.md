@@ -1,12 +1,14 @@
-Skyc v1.8.95 tersedia untuk Windows dan Android.
+Skyc v1.8.96 tersedia untuk Windows dan Android.
 
-- Kredit aplikasi dan halaman informasi kini menampilkan ELSKYX.
-- Di Windows, tombol Download EXE dan View on GitHub sekarang membuka browser bawaan. Jika browser gagal dibuka, kamu bisa menyalin tautan dari dialog.
-- Di Android, Download APK dan View on GitHub membuka tautan rilis di luar aplikasi. Jika pemeriksaan gagal, buka Releases melalui Settings.
-- Di HP dan layar lipat, navigasi punya ruang sendiri. Nama platform tetap terbaca saat layar dibuka dan tombol unduh tetap terjangkau saat layar diputar.
-- Header tetap sejajar saat pemberitahuan pembaruan muncul.
-- Kolom tautan tetap stabil saat kursor bergerak. Pencarian galeri lebih jelas saat aktif.
-- Semua kartu platform, termasuk Bilibili, terangkat saat kursor lewat di tema terang dan gelap. Tombol logo melayang dihapus.
+- YouTube, Facebook, Threads, Reddit, Pixiv, Bilibili, Bandcamp, dan Douyin kembali bisa diunduh.
+- Skyc memeriksa isi setiap berkas sebelum menyimpannya. Halaman login, pesan galat, dan unduhan yang terpotong tidak lagi tersimpan sebagai video atau lagu.
+- Berkas dengan nama yang sama tidak lagi saling menimpa. Yang baru diberi nomor, misalnya "Judul (2).mp4".
+- Di Android 10 ke bawah, Skyc sekarang meminta izin penyimpanan sebelum mengunduh.
+- Pembuat PDF kini ikut di dalam aplikasi, tidak lagi diambil dari internet.
+- Demi keamanan, Skyc tidak lagi mengunduh pembaruan scraper sendiri. Perbaikan scraper sekarang datang lewat versi aplikasi baru.
+- Kalau koneksi terputus, unduhan dicoba sampai tiga kali. Tombol Retry failed di panel unduhan mengulang semua unduhan yang gagal.
+- Spotify dan Apple Music sekarang memberi cuplikan resmi sekitar 30 detik, karena lagu penuhnya dilindungi DRM. Pilihan FLAC dan 320kbps yang tidak berfungsi sudah dihapus.
+- RedNote menolak semua tautan publik yang diuji, jadi unduhannya belum tentu berhasil.
 
-Windows 64-bit: unduh Skyc_1.8.95_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.8.95_x86-setup.exe.
-Android: unduh Skyc-v1.8.95.apk. APK ditandatangani dengan kunci debug CI. Jika tanda tangan berbeda, Android dapat menolak pembaruan langsung. Cadangkan riwayat sebelum menghapus instalasi lama.
+Windows 64-bit: unduh Skyc_1.8.96_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.8.96_x86-setup.exe.
+Android: unduh Skyc-v1.8.96.apk. Hapus Skyc versi lama dulu, karena kunci tanda tangannya berganti. Berkas yang sudah diunduh tetap ada, tetapi riwayat di dalam aplikasi ikut terhapus. Ini cukup sekali. Pembaruan berikutnya langsung terpasang di atas versi ini.

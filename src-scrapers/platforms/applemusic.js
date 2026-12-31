@@ -1,45 +1,30 @@
 // src-scrapers/platforms/applemusic.js
+// Full Apple Music tracks are DRM protected. Apple's public catalogue offers a
+// 30-second AAC preview, and that is what Skyc saves.
+import { fetchJson, finalError } from "../lib/http.js";
+import { firstSuccess } from "../lib/retry.js";
 
 export async function scrapeAppleMusic(url, fetchClient) {
-  // Apple Music via Aplmate resolver
-  try {
-    const res = await fetchClient({
-      method: "POST",
-      url: "https://aplmate.com/action/track",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Referer: "https://aplmate.com/",
-      },
-      data: { url },
-    }, "Aplmate");
+  const link = new URL(url);
+  const id = link.searchParams.get("i") || link.pathname.match(/\/song\/(?:[^/]+\/)?(\d+)/)?.[1];
+  if (!id) throw new Error("Use the link of a single Apple Music song.");
+  const country = link.pathname.match(/^\/([a-z]{2})\//i)?.[1] || "us";
 
-    const html = typeof res === "string" ? res : (res?.data || JSON.stringify(res));
-    const titleMatch = html.match(/class="song-title"[^>]*>([^<]+)<\//i);
-    const artistMatch = html.match(/class="artist-name"[^>]*>([^<]+)<\//i);
-    const coverMatch = html.match(/<img[^>]+src="([^">]+apple[^">]*)"/i);
-
+  return firstSuccess([["catalogue", async () => {
+    const res = await fetchJson(fetchClient, `https://itunes.apple.com/lookup?id=${id}&country=${country}`, "Apple Music");
+    const song = res?.results?.[0];
+    if (!song?.previewUrl) throw finalError("Apple Music has no public preview for this song.");
     return {
       platform: "applemusic",
-      title: titleMatch ? titleMatch[1].trim() : "Apple Music Track",
-      author: artistMatch ? artistMatch[1].trim() : "Apple Music Artist",
-      thumbnail: coverMatch ? coverMatch[1] : "",
-      duration: 0,
-      formats: [
-        {
-          id: "apple_music_mp3",
-          label: "Apple Music Track (MP3)",
-          quality: "320kbps",
-          type: "audio",
-          ext: "mp3",
-          url: `applemusic_resolve:${encodeURIComponent(url)}`,
-        }
-      ],
+      title: `${song.trackName || "Apple Music Song"} (Preview)`,
+      author: song.artistName || "Apple Music",
+      thumbnail: (song.artworkUrl100 || "").replace("100x100", "600x600"),
+      duration: 30,
+      formats: [{
+        id: "apple_preview", label: "Official 30-second preview (M4A)", quality: "Preview",
+        type: "audio", ext: "m4a", url: song.previewUrl,
+      }],
       photos: [],
-      hasPdfOption: false,
     };
-  } catch (err) {
-    console.warn("[Skyc Scraper] Apple Music resolver error:", err);
-  }
-
-  throw new Error("Apple Music track could not be resolved.");
+  }]], "Apple Music");
 }

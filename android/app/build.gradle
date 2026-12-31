@@ -8,15 +8,31 @@ android {
         applicationId "com.skyc.downloader"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "1.8.95"
+        versionCode 11
+        versionName "1.8.96"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Android only installs an update that carries the key of the installed app.
+    // The key stays outside the repository: docs/android-signing.md.
+    def keystorePath = System.getenv("SKYC_KEYSTORE_FILE")
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("SKYC_KEYSTORE_PASSWORD")
+                keyAlias "skyc"
+                keyPassword System.getenv("SKYC_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig keystorePath ? signingConfigs.release : null
         }
     }
 }
@@ -34,6 +50,8 @@ dependencies {
     
     // OkHttp Native HTTP Client
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    testImplementation "junit:junit:$junitVersion"
 }
 
 def capacitorBuild = new File(projectDir, 'capacitor.build.gradle')

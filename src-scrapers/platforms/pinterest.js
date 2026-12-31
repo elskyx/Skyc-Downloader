@@ -1,4 +1,9 @@
 // src-scrapers/platforms/pinterest.js
+import { CLIENT_UA } from "../lib/http.js";
+import { decodeEntities } from "../lib/html.js";
+
+// Pins also list HLS and DASH playlists, which are not files a player can open.
+const isVideoFile = url => /^https?:\/\/[^?#]+\.mp4(?:[?#]|$)/i.test(url || "");
 
 function extractPinId(url, html = "") {
   if (url) {
@@ -48,9 +53,10 @@ function parsePinterestHtml(html, fallbackUrl = "") {
         }
       }
 
-      if (ld.video) {
-        const vidUrl = typeof ld.video === "string" ? ld.video : (ld.video.contentUrl || ld.video.embedUrl);
-        if (vidUrl && !formats.some((f) => f.url === vidUrl)) {
+      const video = ld["@type"] === "VideoObject" ? ld : ld.video;
+      if (video) {
+        const vidUrl = typeof video === "string" ? video : (video.contentUrl || video.embedUrl);
+        if (isVideoFile(vidUrl) && !formats.some((f) => f.url === vidUrl)) {
           formats.push({
             id: `pin_video_${formats.length + 1}`,
             label: "Pinterest Video (MP4)",
@@ -73,8 +79,10 @@ function parsePinterestHtml(html, fallbackUrl = "") {
     if (!sm) continue;
     try {
       const data = JSON.parse(sm[1]);
+      const visited = new WeakSet();
       function findPins(obj, depth = 0) {
-        if (!obj || depth > 8 || typeof obj !== "object") return;
+        if (!obj || depth > 8 || typeof obj !== "object" || visited.has(obj)) return;
+        visited.add(obj);
         if (obj.images?.orig?.url || obj.videos?.video_list || obj.story_pin_data) {
           if (obj.title && title === "Pinterest Pin") title = obj.title.trim();
           if (obj.grid_title && title === "Pinterest Pin") title = obj.grid_title.trim();
@@ -98,7 +106,7 @@ function parsePinterestHtml(html, fallbackUrl = "") {
           // HD Videos
           if (obj.videos?.video_list) {
             for (const [k, v] of Object.entries(obj.videos.video_list)) {
-              if (v?.url && !formats.some((f) => f.url === v.url)) {
+              if (isVideoFile(v?.url) && !formats.some((f) => f.url === v.url)) {
                 formats.push({
                   id: `pin_video_${k}`,
                   label: `Pinterest Video (${k.replace(/^V_/, "")})`,
@@ -140,24 +148,29 @@ function parsePinterestHtml(html, fallbackUrl = "") {
     const ogTitle = html.match(/<meta [^>]*property="og:title"[^>]*content="([^"]+)"/i) ||
                     html.match(/<title>([^<]+)<\/title>/i);
     if (ogTitle) {
-      title = ogTitle[1].replace(/\s*\|\s*Pinterest$/i, "").trim();
+      title = decodeEntities(ogTitle[1]).replace(/\s*\|\s*Pinterest$/i, "").trim();
     }
   }
 
-  const ogVideo = html.match(/<meta [^>]*property="og:video(?::secure_url)?"[^>]*content="([^"]+)"/i);
-  if (ogVideo && !formats.some((f) => f.url === ogVideo[1])) {
+  const ogVideoRaw = html.match(/<meta [^>]*property="og:video(?::secure_url)?"[^>]*content="([^"]+)"/i)?.[1];
+  const ogVideoUrl = decodeEntities(ogVideoRaw);
+  if (isVideoFile(ogVideoUrl) && !formats.some((f) => f.url === ogVideoUrl)) {
     formats.push({
       id: "pin_video_og",
       label: "Pinterest Video (MP4)",
       quality: "HD 720p",
       type: "video",
       ext: "mp4",
-      url: ogVideo[1],
+      url: ogVideoUrl,
     });
   }
 
-  // 4. Fallback Regex for i.pinimg.com/originals/
-  const origMatches = [...html.matchAll(/https:\/\/i\.pinimg\.com\/originals\/[a-zA-Z0-9_\-\/]+\.(?:jpg|png|webp)/gi)].map((m) => m[0]);
+  // The page also holds related pins and interface graphics, so searching all of
+  // it is only for pages without any structured data.
+  const searchPage = !formats.length && !photos.length;
+
+  // 4. Fallback Regex for i.pinimg.com/originals/ (CSS backgrounds are Pinterest's own)
+  const origMatches = [...(searchPage ? html : "").matchAll(/(?<!url\(["']?)https:\/\/i\.pinimg\.com\/originals\/[a-zA-Z0-9_\-\/]+\.(?:jpg|png|webp)/gi)].map((m) => m[0]);
   for (const imgUrl of new Set(origMatches)) {
     if (imgUrl.includes("75x75") || imgUrl.includes("avatar")) continue;
     if (!photos.some((p) => p.url === imgUrl)) {
@@ -171,8 +184,8 @@ function parsePinterestHtml(html, fallbackUrl = "") {
     }
   }
 
-  // 5. Fallback Regex for v.pinimg.com/videos/
-  const vidMatches = [...html.matchAll(/https:\/\/v\.pinimg\.com\/videos\/[a-zA-Z0-9_\-\/]+\.mp4/gi)].map((m) => m[0]);
+  // 5. Fallback Regex for v.pinimg.com/videos/ and v1.pinimg.com/videos/
+  const vidMatches = [...(searchPage ? html : "").matchAll(/https:\/\/v\d*\.pinimg\.com\/videos\/[a-zA-Z0-9_\-\/]+\.mp4/gi)].map((m) => m[0]);
   for (const vidUrl of new Set(vidMatches)) {
     if (!formats.some((f) => f.url === vidUrl)) {
       formats.push({
@@ -218,8 +231,8 @@ export async function scrapePinterest(url, fetchClient) {
       url: targetUrl,
       rawText: true,
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+        "User-Agent": CLIENT_UA,
+        Accept: "text/html",
         "Accept-Language": "en-US,en;q=0.9",
         Referer: "https://www.pinterest.com/",
       },
@@ -247,7 +260,7 @@ export async function scrapePinterest(url, fetchClient) {
         method: "GET",
         url: `https://widgets.pinterest.com/v3/pidgets/pins/info/?pin_ids=${pinId}`,
         headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          "User-Agent": CLIENT_UA,
           Accept: "application/json",
           Referer: "https://www.pinterest.com/",
         },
@@ -271,7 +284,7 @@ export async function scrapePinterest(url, fetchClient) {
 
         if (pin.videos?.video_list) {
           for (const [k, v] of Object.entries(pin.videos.video_list)) {
-            if (v?.url && !formats.some((f) => f.url === v.url)) {
+            if (isVideoFile(v?.url) && !formats.some((f) => f.url === v.url)) {
               formats.push({
                 id: `pin_video_${k}`,
                 label: `Pinterest Video (${k.replace(/^V_/, "")})`,
@@ -308,6 +321,7 @@ export async function scrapePinterest(url, fetchClient) {
       method: "GET",
       url: `https://www.pinterest.com/oembed.json?url=${encodeURIComponent(targetUrl)}`,
       headers: {
+        "User-Agent": CLIENT_UA,
         Accept: "application/json",
         Referer: "https://www.pinterest.com/",
       },
@@ -334,61 +348,6 @@ export async function scrapePinterest(url, fetchClient) {
     }
   } catch (oembedErr) {
     console.warn("[Skyc Scraper] Pinterest oEmbed API error:", oembedErr);
-  }
-
-  // Server 4: PinDown API fallback
-  try {
-    const res = await fetchClient({
-      method: "POST",
-      url: "https://pindown.app/api/action",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Referer: "https://pindown.app/",
-      },
-      data: { url: targetUrl },
-    }, "PinDown");
-
-    const htmlRes = typeof res === "string" ? res : (res?.data || JSON.stringify(res));
-    const formats = [];
-    const photos = [];
-
-    const videoMatch = htmlRes.match(/href="([^"]*(?:v\.pinimg\.com|\.mp4)[^"]*)"/i);
-    if (videoMatch) {
-      formats.push({
-        id: "pin_video",
-        label: "Pinterest Video (MP4)",
-        quality: "HD 720p",
-        type: "video",
-        ext: "mp4",
-        url: videoMatch[1],
-      });
-    }
-
-    const imgMatch = htmlRes.match(/href="([^"]*(?:i\.pinimg\.com\/originals|\.jpg)[^"]*)"/i);
-    if (imgMatch) {
-      photos.push({
-        id: "pin_photo_1",
-        label: "Original Resolution Image",
-        url: imgMatch[1],
-        ext: "jpg",
-        type: "photo",
-      });
-    }
-
-    if (formats.length > 0 || photos.length > 0) {
-      return {
-        platform: "pinterest",
-        title: "Pinterest Pin",
-        author: "Pinterest Creator",
-        thumbnail: photos[0]?.url || "",
-        duration: 0,
-        formats,
-        photos,
-        hasPdfOption: photos.length > 1,
-      };
-    }
-  } catch (pindownErr) {
-    console.warn("[Skyc Scraper] PinDown fallback error:", pindownErr);
   }
 
   throw new Error("Pinterest media could not be extracted.");

@@ -108,7 +108,7 @@
   top: 0; left: 0; right: 0; bottom: 0;
   background-color: var(--border-strong);
   border-radius: var(--radius-pill);
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth);
 }
 
 .switch-slider::before {
@@ -120,7 +120,7 @@
   bottom: 3px;
   background-color: #FFFFFF;
   border-radius: var(--radius-pill);
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: transform var(--duration-fast) var(--ease-spring);
   box-shadow: 0 1px 3px rgba(0,0,0,0.25);
 }
 
@@ -129,7 +129,7 @@
 }
 
 .switch-toggle input:checked + .switch-slider::before {
-  transform: translateX(22px);
+  transform: translate3d(22px, 0, 0);
 }
 
 /* Radio Group Chips */
@@ -151,7 +151,8 @@
   font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth);
 }
 
 .segmented-chip-btn.active {

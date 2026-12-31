@@ -22,7 +22,7 @@ html, body {
               color var(--duration-normal) var(--ease-smooth);
 }
 
-/* Analog Film Grain Overlay (Anti-Slop Craft) */
+/* Analog Film Grain Overlay (disabled on touch/mobile to avoid WebView compositing jank) */
 .grain-overlay {
   position: fixed;
   inset: 0;
@@ -30,8 +30,15 @@ html, body {
   height: 100%;
   pointer-events: none;
   z-index: 99;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.02;
+  background-size: 160px 160px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .grain-overlay {
+    display: none;
+  }
 }
 
 /* Background canvas for live ambient effects (organic embers & stardust) */
@@ -44,6 +51,7 @@ html, body {
   pointer-events: none;
   z-index: 0;
   opacity: 0.85;
+  transform: translateZ(0);
 }
 
 /* Main app viewport */
@@ -252,11 +260,11 @@ html, body {
 @keyframes viewFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.99);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -275,8 +283,6 @@ html, body {
   box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.6),
               0 0 0 1px rgba(255, 255, 255, 0.08),
               inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
   transition: transform var(--duration-fast) var(--ease-spring),
               border-color var(--duration-fast);
 }
@@ -300,7 +306,10 @@ html, body {
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-smooth);
 }
 
 .nav-tab-btn svg {

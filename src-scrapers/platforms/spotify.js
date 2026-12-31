@@ -1,122 +1,33 @@
 // src-scrapers/platforms/spotify.js
+// Full Spotify tracks are DRM protected. Spotify publishes an MP3 preview of
+// about 30 seconds in its embed player, and that is what Skyc saves.
+import { fetchPage, finalError } from "../lib/http.js";
+import { firstSuccess } from "../lib/retry.js";
 
 export async function scrapeSpotify(url, fetchClient) {
-  const trackIdMatch = url.match(/track\/([a-zA-Z0-9]+)/i);
-  const trackId = trackIdMatch ? trackIdMatch[1] : null;
+  const id = url.match(/track[/:]([A-Za-z0-9]{10,})/)?.[1];
+  if (!id) throw new Error("Use the link of a single Spotify track.");
 
-  // Primary: Spotify oEmbed metadata baseline (official zero-auth Spotify API)
-  let title = "Spotify Track";
-  let author = "Spotify Artist";
-  let thumbnail = "";
+  return firstSuccess([["embed", async () => {
+    const html = await fetchPage(fetchClient, `https://open.spotify.com/embed/track/${id}`, "Spotify");
+    const json = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+    const track = json && JSON.parse(json).props?.pageProps?.state?.data?.entity;
+    if (!track) throw new Error("Spotify returned no track data.");
+    if (!track.audioPreview?.url) throw finalError("Spotify has no public preview for this track.");
 
-  try {
-    const oembedRes = await fetchClient({
-      method: "GET",
-      url: `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`,
-      headers: {
-        Accept: "application/json",
-      },
-    }, "SpotifyOEmbed");
-
-    if (oembedRes && oembedRes.title) {
-      title = oembedRes.title;
-      if (oembedRes.thumbnail_url) thumbnail = oembedRes.thumbnail_url;
-      // oEmbed title format is typically "Track Title" or "Track Title - song and lyrics by Artist"
-      if (oembedRes.title.includes(" - song and lyrics by ")) {
-        const parts = oembedRes.title.split(" - song and lyrics by ");
-        title = parts[0].trim();
-        author = parts[1].trim();
-      }
-    }
-  } catch (_) {}
-
-  // Server 1: SpotifyDown / Spotidown API
-  try {
-    const res = await fetchClient({
-      method: "POST",
-      url: "https://api.spotifydown.com/download",
-      headers: {
-        "Content-Type": "application/json",
-        Referer: "https://spotifydown.com/",
-      },
-      data: { link: url },
-    }, "SpotifyDown");
-
-    if (res?.success && res?.link) {
-      const trackTitle = res.metadata?.title || title;
-      const trackAuthor = res.metadata?.artists || author;
-      const trackCover = res.metadata?.cover || thumbnail;
-
-      return {
-        platform: "spotify",
-        title: trackTitle,
-        author: trackAuthor,
-        thumbnail: trackCover,
-        duration: 0,
-        formats: [
-          {
-            id: "spotify_flac_lossless",
-            label: `Lossless FLAC • ${trackTitle} — ${trackAuthor}`,
-            quality: "Lossless FLAC",
-            type: "audio",
-            ext: "flac",
-            title: trackTitle,
-            author: trackAuthor,
-            url: trackId ? `spotiflac_resolve:${trackId}` : `spotiflac_resolve:${encodeURIComponent(url)}`,
-          },
-          {
-            id: "spotify_mp3_320",
-            label: `Audio MP3 320kbps • ${trackTitle} — ${trackAuthor}`,
-            quality: "320kbps",
-            type: "audio",
-            ext: "mp3",
-            title: trackTitle,
-            author: trackAuthor,
-            url: res.link,
-          }
-        ],
-        photos: [],
-        hasPdfOption: false,
-      };
-    }
-  } catch (err) {
-    console.warn("[Skyc Scraper] SpotifyDown failed, trying fallback:", err);
-  }
-
-  // Fallback: Spotmate & Mornye FLAC token resolution
-  if (trackId) {
+    const name = track.name || track.title || "Spotify Track";
+    const covers = [...(track.visualIdentity?.image || [])].sort((a, b) => (b.maxWidth || 0) - (a.maxWidth || 0));
     return {
       platform: "spotify",
-      title: title,
-      author: author,
-      thumbnail: thumbnail,
-      duration: 0,
-      formats: [
-        {
-          id: "spotify_flac_lossless",
-          label: `Lossless FLAC • ${title} — ${author}`,
-          quality: "Lossless FLAC",
-          type: "audio",
-          ext: "flac",
-          title: title,
-          author: author,
-          url: `spotiflac_resolve:${trackId}`,
-        },
-        {
-          id: "spot_audio",
-          label: `Spotify Audio MP3 • ${title} — ${author}`,
-          quality: "320kbps",
-          type: "audio",
-          ext: "mp3",
-          title: title,
-          author: author,
-          url: `spotidown_resolve:${trackId}`,
-        }
-      ],
+      title: `${name} (Preview)`,
+      author: (track.artists || []).map(artist => artist.name).filter(Boolean).join(", ") || "Spotify",
+      thumbnail: covers[0]?.url || "",
+      duration: 30,
+      formats: [{
+        id: "spotify_preview", label: "Official 30-second preview (MP3)", quality: "Preview",
+        type: "audio", ext: "mp3", url: track.audioPreview.url,
+      }],
       photos: [],
-      hasPdfOption: false,
     };
-  }
-
-  throw new Error("Spotify track could not be resolved.");
+  }]], "Spotify");
 }

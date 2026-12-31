@@ -44,23 +44,24 @@ export function detectPlatform(url) {
   }
   const matches = domain => hostname === domain || hostname.endsWith(`.${domain}`);
 
-  if (matches("tiktok.com") || matches("douyin.com")) {
-    return matches("douyin.com") ? "douyin" : "tiktok";
-  }
+  if (matches("tiktok.com")) return "tiktok";
+  if (matches("douyin.com") || matches("iesdouyin.com")) return "douyin";
   if (matches("instagram.com")) return "instagram";
   if (matches("youtube.com") || matches("youtu.be")) return "youtube";
   if (matches("twitter.com") || matches("x.com")) return "twitter";
   if (matches("spotify.com")) return "spotify";
   if (matches("music.apple.com")) return "applemusic";
-  if (matches("pinterest.com") || matches("pin.it")) return "pinterest";
+  // Pinterest runs one domain per country, such as pinterest.ca and pinterest.co.uk.
+  if (/(^|\.)pinterest\.(com|[a-z]{2}|com?\.[a-z]{2})$/.test(hostname) || matches("pin.it")) return "pinterest";
   if (matches("facebook.com") || matches("fb.watch")) return "facebook";
-  if (matches("threads.net")) return "threads";
+  if (matches("threads.com") || matches("threads.net")) return "threads";
   if (matches("bandcamp.com")) return "bandcamp";
   if (matches("pixiv.net")) return "pixiv";
   if (matches("bilibili.com") || matches("b23.tv")) return "bilibili";
-  if (matches("xiaohongshu.com") || matches("xhslink.com")) return "rednote";
+  if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].some(matches)) return "rednote";
   if (matches("reddit.com") || matches("redd.it")) return "reddit";
-  if (matches("terabox.com") || matches("1024tera.com")) return "terabox";
+  if (["terabox.com", "terabox.app", "teraboxapp.com", "1024tera.com", "1024terabox.com",
+    "terasharelink.com", "freeterabox.com", "nephobox.com"].some(matches)) return "terabox";
 
   return "generic";
 }

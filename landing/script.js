@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
       },
       {
         src: 'assets/snapshots/skyc-downloader-settings.png',
-        alt: 'Skyc Downloader Zero-Cloud Storage & OTA Settings'
+        alt: 'Skyc Downloader Zero-Cloud Storage Settings'
       }
     ];
 
@@ -922,7 +922,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!release || !release.tag_name) return;
 
       const latestTag = release.tag_name.replace(/^v/, "").trim();
-      const currentVersion = "1.8.95";
+      const currentVersion = "1.8.96";
 
       const isGreater = (latest, current) => {
         const l = latest.split(".").map(Number);
@@ -957,17 +957,26 @@ document.addEventListener('DOMContentLoaded', () => {
           el.textContent = `v${latestTag}`;
         });
 
-        // Inject Announcement Banner at top of page
         const banner = document.createElement("div");
         banner.className = "landing-update-banner";
-        banner.innerHTML = `
-          <div class="landing-update-content">
-            <span class="landing-update-pulse"></span>
-            <span><strong>🎉 Skyc v${latestTag} is now available!</strong> Fresh engine & improvements live.</span>
-            <a href="#downloads" class="landing-update-cta">Download v${latestTag}</a>
-            <button class="landing-update-dismiss" aria-label="Dismiss">✕</button>
-          </div>
-        `;
+        const content = document.createElement("div");
+        content.className = "landing-update-content";
+        const pulse = document.createElement("span");
+        pulse.className = "landing-update-pulse";
+        const textWrap = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = `🎉 Skyc v${latestTag} is now available!`;
+        textWrap.append(strong, " Fresh engine & improvements live.");
+        const cta = document.createElement("a");
+        cta.href = "#downloads";
+        cta.className = "landing-update-cta";
+        cta.textContent = `Download v${latestTag}`;
+        const dismiss = document.createElement("button");
+        dismiss.className = "landing-update-dismiss";
+        dismiss.setAttribute("aria-label", "Dismiss");
+        dismiss.textContent = "✕";
+        content.append(pulse, textWrap, cta, dismiss);
+        banner.append(content);
         document.body.prepend(banner);
 
         banner.querySelector(".landing-update-dismiss")?.addEventListener("click", () => {

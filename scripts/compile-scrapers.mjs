@@ -33,13 +33,21 @@ async function build() {
   });
   const compiledCode = fs.readFileSync(outPublic, "utf-8");
 
+  // Keep the bundled loader and OTA manifest on the same version.
+  await import("../public/js/scrapers/bundle.js");
+  const engine = globalThis.__SkycScraperEngine;
+  const { BUNDLED_SCRAPER_VERSION } = await import("../public/js/scrapers/index.js");
+  if (!engine?.SCRAPER_VERSION || engine.SCRAPER_VERSION !== BUNDLED_SCRAPER_VERSION) {
+    throw new Error("Bundled scraper and loader versions differ");
+  }
+
   // Copy bundle to CLI
   fs.writeFileSync(outCli, compiledCode, "utf-8");
 
   // Compute SHA-256
   const hash = crypto.createHash("sha256").update(compiledCode).digest("hex");
   const manifest = {
-    version: 3,
+    version: engine.SCRAPER_VERSION,
     sha256: hash,
     size: Buffer.byteLength(compiledCode, "utf-8"),
     updatedAt: Date.now(),

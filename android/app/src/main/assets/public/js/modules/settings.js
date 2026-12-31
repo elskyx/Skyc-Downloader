@@ -1,13 +1,12 @@
 // public/js/modules/settings.js
 import { setBgAnimationMode } from "./bgAnimation.js";
-import { checkOtaScraperUpdate } from "./updateScrapers.js";
 import {
   checkForAppUpdates,
   updateSettingsViewStatus,
   requestNotificationPermission,
   APP_CURRENT_VERSION,
 } from "./update.js";
-import { isPinLockEnabled, setStoredPin } from "./authManager.js";
+import { checkStoredPin, isPinLockEnabled, setStoredPin } from "./authManager.js";
 import { showToast, triggerHaptic } from "../utils/index.js";
 
 export function initSettings() {
@@ -49,19 +48,43 @@ export function initSettings() {
   const pinToggle = document.getElementById("pinLockToggle");
   if (pinToggle) {
     pinToggle.checked = isPinLockEnabled();
-    pinToggle.addEventListener("change", () => {
+    pinToggle.addEventListener("change", async () => {
       if (pinToggle.checked) {
         const pin = prompt("Enter a 4-digit PIN to secure your app:");
-        if (pin && /^\d{4}$/.test(pin)) {
-          setStoredPin(pin);
-          showToast("PIN lock enabled", "success");
+        if (pin === null) {
+          pinToggle.checked = false;
+          return;
+        }
+        if (/^\d{4}$/.test(pin)) {
+          try {
+            await setStoredPin(pin);
+            showToast("PIN lock enabled", "success");
+          } catch (err) {
+            pinToggle.checked = false;
+            showToast(err.message || "Unable to enable PIN lock.", "danger");
+          }
         } else {
           pinToggle.checked = false;
           showToast("Invalid PIN. Must be exactly 4 digits.", "warning");
         }
       } else {
-        setStoredPin("");
-        showToast("PIN lock disabled", "info");
+        const current = prompt("Enter your current 4-digit PIN to disable PIN lock:");
+        if (current === null) {
+          pinToggle.checked = true;
+          return;
+        }
+        try {
+          if (await checkStoredPin(current)) {
+            await setStoredPin("");
+            showToast("PIN lock disabled", "info");
+          } else {
+            pinToggle.checked = true;
+            showToast("Incorrect PIN. Lock remains enabled.", "danger");
+          }
+        } catch (err) {
+          pinToggle.checked = true;
+          showToast(err.message || "Unable to verify PIN.", "danger");
+        }
       }
       triggerHaptic("medium");
     });
@@ -88,12 +111,23 @@ export function initSettings() {
       const val = cobaltInput.value.trim();
       if (!val) {
         localStorage.removeItem("skyc_cobalt_instance");
-        showToast("Custom Cobalt instance cleared (using default nodes)", "info");
-      } else if (!val.startsWith("http://") && !val.startsWith("https://")) {
-        showToast("Please enter a valid URL starting with https://", "warning");
+        showToast("Custom Cobalt instance removed. YouTube uses the public converter again.", "info");
       } else {
-        localStorage.setItem("skyc_cobalt_instance", val);
-        showToast("Custom Cobalt instance saved", "success");
+        let parsed;
+        try {
+          parsed = new URL(val);
+        } catch (_) {}
+        if (!parsed || !["http:", "https:"].includes(parsed.protocol)) {
+          showToast("Please enter a valid URL starting with https:// or http://", "warning");
+        } else {
+          localStorage.setItem("skyc_cobalt_instance", val);
+          showToast(
+            parsed.protocol === "http:"
+              ? "Saved (HTTP works in Android/Windows apps; browser mode requires HTTPS)"
+              : "Custom Cobalt instance saved",
+            parsed.protocol === "http:" ? "info" : "success"
+          );
+        }
       }
       triggerHaptic("medium");
     });
@@ -132,19 +166,6 @@ export function initSettings() {
     notifBtn.addEventListener("click", async () => {
       const granted = await requestNotificationPermission();
       updateNotificationUiState(notifBtn, notifDesc);
-    });
-  }
-
-  // 9. Check OTA Scraper Update Button
-  const otaBtn = document.getElementById("checkOtaScraperBtn");
-  if (otaBtn) {
-    otaBtn.addEventListener("click", async () => {
-      otaBtn.disabled = true;
-      otaBtn.textContent = "Checking...";
-      await checkOtaScraperUpdate(true);
-      otaBtn.disabled = false;
-      otaBtn.textContent = "Check Scraper Patch";
-      updateSettingsViewStatus();
     });
   }
 

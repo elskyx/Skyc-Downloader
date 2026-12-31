@@ -41,10 +41,17 @@ export function parseJsonResponse(data, serverName = "Server") {
 }
 
 /**
- * Universal CORS-free HTTP client bridging Android OkHttp, Windows Tauri, and Web fetch
+ * Universal CORS-free HTTP client bridging Android OkHttp, Windows Tauri, and Web fetch.
+ * With `rawText` it returns the body as text; adding `withUrl` returns
+ * { body, url }, where url is the address after redirects.
  */
 export async function scraperFetch(options, serverName = "Scraper") {
   const method = (options.method || (options.data ? "POST" : "GET")).toUpperCase();
+  const asText = options.rawText || options.responseType === "text" || options.expectHtml;
+  const finish = (body, url) => {
+    if (!asText) return parseJsonResponse(body, serverName);
+    return options.withUrl ? { body, url: url || "" } : body;
+  };
   const headers = { ...options.headers };
 
   if (!headers["User-Agent"] && !headers["user-agent"]) {
@@ -83,10 +90,7 @@ export async function scraperFetch(options, serverName = "Scraper") {
       const rawRes = window.SkycNativeHttp.request(payload);
       const resObj = JSON.parse(rawRes);
       if (resObj.status >= 200 && resObj.status < 300) {
-        if (options.rawText || options.responseType === "text" || options.expectHtml) {
-          return resObj.body;
-        }
-        return parseJsonResponse(resObj.body, serverName);
+        return finish(resObj.body, resObj.finalUrl);
       }
       throw new Error(`Native HTTP status ${resObj.status}: ${resObj.error || "Request failed"}`);
     } catch (e) {
@@ -105,10 +109,7 @@ export async function scraperFetch(options, serverName = "Scraper") {
         body: bodyData,
       });
       if (res.status >= 200 && res.status < 300) {
-        if (options.rawText || options.responseType === "text" || options.expectHtml) {
-          return res.data;
-        }
-        return parseJsonResponse(res.data, serverName);
+        return finish(res.data, res.url);
       }
       throw new Error(`Tauri HTTP status ${res.status}`);
     } catch (e) {
@@ -131,23 +132,14 @@ export async function scraperFetch(options, serverName = "Scraper") {
       fetchOptions.body = bodyData;
     }
     const resp = await fetch(options.url, fetchOptions);
-    clearTimeout(timeoutId);
-
-    if (options.rawText || options.responseType === "text" || options.expectHtml) {
-      return await resp.text();
-    }
-
-    const contentType = resp.headers.get("content-type") || "";
-    if (contentType.includes("application/json")) {
-      return await resp.json();
-    }
-    const text = await resp.text();
-    return parseJsonResponse(text, serverName);
+    if (!resp.ok) throw new Error(`${serverName} answered HTTP ${resp.status}.`);
+    return finish(await resp.text(), resp.url);
   } catch (err) {
-    clearTimeout(timeoutId);
     if (err.name === "AbortError") {
       throw new Error(`${serverName} request timed out.`);
     }
     throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

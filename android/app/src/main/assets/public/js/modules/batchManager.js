@@ -2,13 +2,13 @@
 import { cleanUrl } from "../utils/urlUtils.js";
 import { analyzeUrl } from "../scrapers/index.js";
 import { resolveDownloadUrl, needsAsyncResolving } from "../downloader/resolver.js";
-import { saveMediaFile } from "../downloader/storage.js";
-import { sanitizeFilename, getMediaTargetDirectory } from "../downloader/filename.js";
+import { downloadAndSaveMediaStream } from "../downloader/storage.js";
+import { downloadTarget } from "../downloader/filename.js";
 import { postProcessDownload } from "../downloader/postProcess.js";
 import { showToast, triggerHaptic } from "../utils/index.js";
 import { updateDownloadBubble } from "../ui/downloadBubble.js";
 
-class BatchQueueManager {
+export class BatchQueueManager {
   constructor(concurrency = 3) {
     this.concurrency = concurrency;
     this.queue = [];
@@ -18,9 +18,15 @@ class BatchQueueManager {
   }
 
   enqueueLinks(urls) {
-    const valid = urls
-      .map((u) => cleanUrl(u))
-      .filter((u) => u.startsWith("http"));
+    const pending = new Set([...this.tasks.values()]
+      .filter(task => ["queued", "running"].includes(task.status)).map(task => task.url));
+    const valid = [...new Set(urls.map(cleanUrl))].filter(url =>
+      /^https?:\/\//i.test(url) && !pending.has(url));
+    if (!valid.length) {
+      showToast("No new links to queue.", "info");
+      return;
+    }
+    if (!pending.size) this.tasks.clear();
 
     valid.forEach((url) => {
       const taskId = `task_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
@@ -43,21 +49,38 @@ class BatchQueueManager {
   getStats() {
     let completed = 0;
     let running = 0;
-    let total = this.tasks.size;
+    const total = this.tasks.size;
+    let queued = 0;
+    let failed = 0;
+    let progress = 0;
 
     this.tasks.forEach((t) => {
       if (t.status === "completed") completed++;
       if (t.status === "running") running++;
+      if (t.status === "queued") queued++;
+      if (t.status === "error") failed++;
+      progress += t.status === "error" ? 0 : t.progress;
     });
 
-    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const percent = total ? Math.floor(progress / total) : 0;
     return {
       total,
       completed,
+      queued,
+      failed,
       running,
       percent,
       tasks: Array.from(this.tasks.values()),
     };
+  }
+
+  retryFailed() {
+    for (const task of this.tasks.values()) {
+      if (task.status !== "error") continue;
+      Object.assign(task, { status: "queued", error: "", progress: 0 });
+      this.queue.push(task);
+    }
+    this.processQueue();
   }
 
   async processQueue() {
@@ -95,7 +118,7 @@ class BatchQueueManager {
         downloadUrl = await resolveDownloadUrl({
           url: downloadUrl,
           updateProgress: (p) => {
-            task.progress = p;
+            task.progress = 10 + Math.round(p * 0.4);
             updateDownloadBubble(this.getStats());
           },
         });
@@ -104,32 +127,31 @@ class BatchQueueManager {
       task.progress = 50;
       updateDownloadBubble(this.getStats());
 
-      // Fetch file buffer
-      const res = await fetch(downloadUrl);
-      if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-      const blob = await res.blob();
-
-      task.progress = 85;
-      updateDownloadBubble(this.getStats());
-
-      const ext = format.ext || "mp4";
-      const filename = `${sanitizeFilename(data.title)}.${ext}`;
-      const subfolder = getMediaTargetDirectory(format.type || "video");
-
-      await saveMediaFile({
-        data: blob,
-        filename,
-        subfolder,
-        mimeType: blob.type || "video/mp4",
+      const target = downloadTarget(data, format);
+      const saved = await downloadAndSaveMediaStream({
+        ...target,
+        url: downloadUrl,
+        onProgress: percent => {
+          const progress = Math.min(99, 50 + Math.floor(percent / 2));
+          if (progress <= task.progress) return;
+          task.progress = progress;
+          updateDownloadBubble(this.getStats());
+        },
       });
+      if (saved.isExternalDispatch) {
+        task.progress = 100;
+        task.status = "sent to browser";
+        return;
+      }
 
       await postProcessDownload({
-        title: data.title,
+        title: target.title,
         sourceUrl: task.url,
         platform: data.platform,
-        filename,
-        fileSize: blob.size,
-        mediaType: format.type || "video",
+        filename: saved.filename,
+        fileSize: saved.fileSize,
+        savedPath: saved.path,
+        mediaType: target.kind,
         thumbnailUrl: data.thumbnail,
       });
 
@@ -137,7 +159,7 @@ class BatchQueueManager {
       task.status = "completed";
       triggerHaptic("light");
     } catch (err) {
-      console.warn(`[Batch Task Error] ${task.url}:`, err);
+      console.warn("[Batch Task Error]", err);
       task.status = "error";
       task.error = err.message;
     }

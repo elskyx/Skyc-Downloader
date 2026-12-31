@@ -17,9 +17,9 @@ export async function postProcessDownload({
   thumbnailUrl = ""
 }) {
   // 1. Android MediaStore Scan Bridge
-  if (window.SkycNativeHttp?.scanFile) {
+  if (window.SkycNativeHttp?.scanFile && savedPath && savedPath.startsWith("/")) {
     try {
-      window.SkycNativeHttp.scanFile(filename);
+      window.SkycNativeHttp.scanFile(savedPath);
     } catch (_) {}
   }
 
