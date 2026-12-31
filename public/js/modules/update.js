@@ -73,6 +73,21 @@ export function initUpdateSystem() {
 }
 
 /**
+ * Picks the installer asset for this platform from a GitHub release.
+ * Returns { asset, android } — asset is null when no matching installer exists.
+ */
+function pickReleaseAsset(releaseData) {
+  const latestTag = (releaseData?.tag_name || "").replace(/^v/, "").trim();
+  const assets = Array.isArray(releaseData?.assets) ? releaseData.assets : [];
+  const android = !!window.SkycNativeHttp || /Android/i.test(navigator.userAgent);
+  const windows = !!window.__TAURI__ || /Windows/i.test(navigator.userAgent);
+  const arch = /Win64|x64|WOW64/i.test(navigator.userAgent) ? "x64" : "x86";
+  const installer = android ? `Skyc-v${latestTag}.apk` : windows ? `Skyc_${latestTag}_${arch}-setup.exe` : null;
+  const asset = assets.find(a => a.name === installer && a.browser_download_url) || null;
+  return { asset, android, latestTag };
+}
+
+/**
  * Checks for updates across Releases and Repo Commits
  */
 export async function checkForAppUpdates({ manual = false } = {}) {
@@ -97,12 +112,7 @@ export async function checkForAppUpdates({ manual = false } = {}) {
     if (releaseData && releaseData.tag_name) {
       const latestTag = releaseData.tag_name.replace(/^v/, "").trim();
       if (isVersionGreater(latestTag, APP_CURRENT_VERSION)) {
-        const assets = Array.isArray(releaseData.assets) ? releaseData.assets : [];
-        const android = !!window.SkycNativeHttp || /Android/i.test(navigator.userAgent);
-        const windows = !!window.__TAURI__ || /Windows/i.test(navigator.userAgent);
-        const arch = /Win64|x64|WOW64/i.test(navigator.userAgent) ? "x64" : "x86";
-        const installer = android ? `Skyc-v${latestTag}.apk` : windows ? `Skyc_${latestTag}_${arch}-setup.exe` : null;
-        const asset = assets.find(a => a.name === installer && a.browser_download_url);
+        const { asset, android } = pickReleaseAsset(releaseData);
 
         const update = {
           type: "version",
@@ -154,8 +164,13 @@ export async function checkForAppUpdates({ manual = false } = {}) {
             changelog: commitMsg,
             publishedAt: commitDate,
             releaseUrl: commitData.html_url || `https://github.com/${GITHUB_REPO}/commits/main`,
-            downloadUrl: commitData.html_url || `https://github.com/${GITHUB_REPO}/commits/main`,
-            downloadLabel: "View Commit & Changes",
+            // Primary button updates the app: installer asset from the latest
+            // release, falling back to the releases page. The commit itself
+            // stays on the secondary "View on GitHub" button (releaseUrl).
+            downloadUrl: pickReleaseAsset(releaseData).asset?.browser_download_url
+              || releaseData?.html_url
+              || `https://github.com/${GITHUB_REPO}/releases`,
+            downloadLabel: "Update Now",
             uniqueId: `commit_${shortSha}`,
           };
 
