@@ -125,3 +125,8 @@ Skyc Downloader mengadopsi sistem desain studio profesional yang terdokumentasi 
 ## 📄 Lisensi & Atribusi
 
 Proyek `elskyx/Skyc-Downloader` merupakan perangkat lunak sumber terbuka berlisensi **GNU General Public License v3.0 (GPL-3.0)** yang mengadaptasi arsitektur dari [coflyn/Mori](https://github.com/coflyn/Mori).
+
+## Forking & Use Permission
+
+Forking, copying, redistributing, or reusing this project requires prior written permission from Rizky Dwi Putra Piliang (elskyx / Zennn Dev). Contact: Telegram @elskyyyx or Instagram @zennndev.id.
+
