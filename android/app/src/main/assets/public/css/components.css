@@ -14,7 +14,12 @@
   border: 1px solid transparent;
   cursor: pointer;
   user-select: none;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              box-shadow var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-smooth),
+              opacity var(--duration-fast) var(--ease-smooth);
   text-decoration: none;
   line-height: 1.2;
 }
@@ -75,7 +80,10 @@
   border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-smooth);
 }
 
 .btn-icon:hover {
@@ -148,7 +156,10 @@
   border: 1px solid var(--border-subtle);
   cursor: pointer;
   user-select: none;
-  transition: all var(--duration-fast) var(--ease-smooth);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-smooth);
 }
 
 .chip-filter:hover {
@@ -265,11 +276,11 @@
 @keyframes traySlideUp {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translate3d(0, 12px, 0) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -381,11 +392,11 @@
 @keyframes toastPop {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.95);
+    transform: translate3d(0, -10px, 0) scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 

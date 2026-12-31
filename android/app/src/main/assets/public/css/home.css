@@ -158,7 +158,10 @@
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-spring);
   user-select: none;
 }
 
@@ -196,7 +199,9 @@
   align-items: center;
   gap: 0.55rem;
   box-shadow: 0 4px 14px rgba(217, 119, 87, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: transform var(--duration-fast) var(--ease-spring),
+              box-shadow var(--duration-fast) var(--ease-smooth),
+              opacity var(--duration-fast) var(--ease-smooth);
   overflow: hidden;
   user-select: none;
 }
@@ -560,11 +565,11 @@
 @keyframes resultSlideUp {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.98);
+    transform: translate3d(0, 20px, 0) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -630,7 +635,10 @@
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              border-color var(--duration-fast) var(--ease-smooth),
+              box-shadow var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-spring);
 }
 
 .format-option-card:hover {
@@ -700,9 +708,18 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all var(--duration-fast) var(--ease-spring);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-spring);
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .carousel-nav-btn {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--bg-surface);
+  }
 }
 
 .carousel-nav-btn:hover {
@@ -727,7 +744,8 @@
   height: 7px;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.4);
-  transition: all var(--duration-fast) var(--ease-spring);
+  transition: background-color var(--duration-fast) var(--ease-smooth),
+              width var(--duration-fast) var(--ease-spring);
 }
 
 .carousel-dot.active {
