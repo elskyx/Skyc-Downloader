@@ -56,6 +56,26 @@ fn header_map(headers: HashMap<String, String>) -> HeaderMap {
         .collect()
 }
 
+fn validate_remote_url(raw: &str) -> Result<reqwest::Url, String> {
+    let parsed = reqwest::Url::parse(raw).map_err(|_| "Invalid URL".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("Only http and https URLs are allowed".into());
+    }
+    let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
+    if matches!(host.as_str(), "169.254.169.254" | "metadata.google.internal" | "metadata.goog") {
+        return Err("Blocked metadata endpoint".into());
+    }
+    Ok(parsed)
+}
+
+fn decode_response_text(bytes: &[u8], content_type: &str) -> String {
+    let lower = content_type.to_ascii_lowercase();
+    if lower.contains("charset=iso-8859-1") || lower.contains("charset=latin1") || lower.contains("charset=latin-1") {
+        return bytes.iter().map(|&b| b as char).collect();
+    }
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
 #[tauri::command]
 async fn tauri_http_request(
     url: String,
@@ -63,12 +83,13 @@ async fn tauri_http_request(
     headers: Option<HashMap<String, String>>,
     body: Option<String>,
 ) -> Result<HttpResponsePayload, String> {
+    let validated = validate_remote_url(&url)?;
     let client = http_client().timeout(Duration::from_secs(45)).build().map_err(|e| e.to_string())?;
 
     let m_str = method.unwrap_or_else(|| "GET".to_string()).to_uppercase();
     let method_parsed = reqwest::Method::from_str(&m_str).unwrap_or(reqwest::Method::GET);
 
-    let mut req = client.request(method_parsed, &url);
+    let mut req = client.request(method_parsed, validated);
 
     if let Some(hdrs) = headers {
         req = req.headers(header_map(hdrs));
@@ -88,6 +109,7 @@ async fn tauri_http_request(
             resp_headers.insert(k.as_str().to_string(), val_str.to_string());
         }
     }
+    let content_type = resp_headers.get("content-type").map(String::as_str).unwrap_or_default();
 
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
@@ -96,7 +118,7 @@ async fn tauri_http_request(
         }
         bytes.extend_from_slice(&chunk);
     }
-    let text_data = String::from_utf8_lossy(&bytes).into_owned();
+    let text_data = decode_response_text(&bytes, content_type);
 
     Ok(HttpResponsePayload {
         status,
@@ -106,7 +128,24 @@ async fn tauri_http_request(
     })
 }
 
-fn download_directory(folder: &str, filename: &str) -> Result<std::path::PathBuf, String> {
+fn is_allowed_user_dir(path: &std::path::Path) -> bool {
+    [
+        dirs::audio_dir(),
+        dirs::picture_dir(),
+        dirs::video_dir(),
+        dirs::download_dir(),
+        dirs::document_dir(),
+    ]
+    .into_iter()
+    .flatten()
+    .any(|root| path.starts_with(&root))
+}
+
+fn download_directory_with_policy(
+    folder: &str,
+    filename: &str,
+    allow_any_absolute: bool,
+) -> Result<std::path::PathBuf, String> {
     use std::path::{Component, Path};
     if Path::new(filename).file_name() != Some(filename.as_ref()) || filename.contains(':') {
         return Err("Invalid filename".into());
@@ -116,7 +155,10 @@ fn download_directory(folder: &str, filename: &str) -> Result<std::path::PathBuf
         return Err("Invalid download folder".into());
     }
     if path.is_absolute() {
-        return Ok(path.to_owned());
+        if allow_any_absolute || is_allowed_user_dir(path) {
+            return Ok(path.to_owned());
+        }
+        return Err("Download folder must be inside your media or Downloads directory".into());
     }
     let mut parts = path.components();
     let first = parts.next().ok_or("Missing download folder")?;
@@ -131,6 +173,11 @@ fn download_directory(folder: &str, filename: &str) -> Result<std::path::PathBuf
         _ => return dirs::download_dir().map(|d| d.join(path)).ok_or("Downloads unavailable".into()),
     };
     Ok(base.ok_or("Media directory unavailable")?.join(parts.as_path()))
+}
+
+#[cfg(test)]
+fn download_directory(folder: &str, filename: &str) -> Result<std::path::PathBuf, String> {
+    download_directory_with_policy(folder, filename, false)
 }
 
 /// Saves the temporary file as `filename`, or as "name (2).ext" and so on. Never replaces a file.
@@ -154,11 +201,15 @@ fn keep_as(mut temp: tempfile::TempPath, dir: &std::path::Path, filename: &str) 
     }
 }
 
-#[tauri::command]
-async fn save_media_file(filename: String, subfolder: String, bytes: Vec<u8>) -> Result<String, String> {
+async fn save_media_file_with_policy(
+    filename: String,
+    subfolder: String,
+    bytes: Vec<u8>,
+    allow_any_absolute: bool,
+) -> Result<String, String> {
     use std::io::Write;
 
-    let target_dir = download_directory(&subfolder, &filename)?;
+    let target_dir = download_directory_with_policy(&subfolder, &filename, allow_any_absolute)?;
     media::check(&bytes, "", media::extension(&filename), "")?;
 
     fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
@@ -168,6 +219,11 @@ async fn save_media_file(filename: String, subfolder: String, bytes: Vec<u8>) ->
     let (target_file, _) = keep_as(temp.into_temp_path(), &target_dir, &filename)?;
 
     Ok(target_file.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+async fn save_media_file(filename: String, subfolder: String, bytes: Vec<u8>) -> Result<String, String> {
+    save_media_file_with_policy(filename, subfolder, bytes, false).await
 }
 
 #[tauri::command]
@@ -193,7 +249,7 @@ async fn download_media_stream(
     kind: String,
     headers: HashMap<String, String>,
 ) -> Result<DownloadResult, String> {
-    stream_to_disk(MediaRequest { url, filename, subfolder, kind, headers }, |progress| {
+    stream_to_disk_with_policy(MediaRequest { url, filename, subfolder, kind, headers }, false, |progress| {
         let _ = app.emit("skyc://download-progress", progress);
     }).await
 }
@@ -205,7 +261,7 @@ async fn fetch_image_bytes(url: String, headers: HashMap<String, String>) -> Res
 }
 
 async fn image_bytes(url: &str, headers: HashMap<String, String>) -> Result<Vec<u8>, String> {
-    const LIMIT: usize = 64 * 1024 * 1024;
+    const LIMIT: usize = 20 * 1024 * 1024;
     let (mut response, mime) = open_media(url, headers).await?;
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|e| format!("Image read failed: {e}"))? {
@@ -220,9 +276,10 @@ async fn image_bytes(url: &str, headers: HashMap<String, String>) -> Result<Vec<
 
 /// Requests a file and returns it with its declared type. Refuses errors and partial answers.
 async fn open_media(url: &str, headers: HashMap<String, String>) -> Result<(reqwest::Response, String), String> {
+    let validated = validate_remote_url(url)?;
     // No limit on the total time: a long video may take many minutes. A silent server may not.
     let client = http_client().read_timeout(Duration::from_secs(60)).build().map_err(|e| e.to_string())?;
-    let response = client.get(url).headers(header_map(headers)).send().await.map_err(|e| e.to_string())?;
+    let response = client.get(validated).headers(header_map(headers)).send().await.map_err(|e| e.to_string())?;
     let status = response.status();
     if !status.is_success() || status == reqwest::StatusCode::PARTIAL_CONTENT {
         return Err(format!("Download failed with HTTP {status}"));
@@ -231,12 +288,21 @@ async fn open_media(url: &str, headers: HashMap<String, String>) -> Result<(reqw
     Ok((response, mime))
 }
 
+#[cfg(test)]
 async fn stream_to_disk(
     request: MediaRequest,
     emit: impl Fn(DownloadProgressPayload),
 ) -> Result<DownloadResult, String> {
+    stream_to_disk_with_policy(request, true, emit).await
+}
+
+async fn stream_to_disk_with_policy(
+    request: MediaRequest,
+    allow_any_absolute: bool,
+    emit: impl Fn(DownloadProgressPayload),
+) -> Result<DownloadResult, String> {
     let MediaRequest { url, filename, subfolder, kind, headers } = request;
-    let target_dir = download_directory(&subfolder, &filename)?;
+    let target_dir = download_directory_with_policy(&subfolder, &filename, allow_any_absolute)?;
 
     fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
 
@@ -362,6 +428,19 @@ mod tests {
                    dirs::download_dir().unwrap().join("Skyc"));
         assert!(download_directory("Movies/../other", "test.mp4").is_err());
         assert!(download_directory("Movies", "../test.mp4").is_err());
+        let outside = tempfile::tempdir().unwrap();
+        assert!(download_directory(&outside.path().display().to_string(), "test.mp4").is_err());
+    }
+
+    #[test]
+    fn remote_url_and_charset_helpers_guard_inputs() {
+        assert!(validate_remote_url("https://example.org/file.mp4").is_ok());
+        assert!(validate_remote_url("http://127.0.0.1:9000/").is_ok());
+        assert!(validate_remote_url("file:///etc/passwd").is_err());
+        assert!(validate_remote_url("http://169.254.169.254/latest/meta-data/").is_err());
+        assert!(validate_remote_url("http://metadata.google.internal/").is_err());
+        assert_eq!(decode_response_text(&[0x63, 0x61, 0x66, 0xe9], "text/html; charset=ISO-8859-1"), "café");
+        assert_eq!(decode_response_text("café".as_bytes(), "application/json; charset=utf-8"), "café");
     }
 
     #[tokio::test]
@@ -425,9 +504,9 @@ mod tests {
         let folder = dir.path().display().to_string();
         let mut media = b"\0\0\0\x18ftypmp42".to_vec();
         media.resize(2048, 0);
-        save_media_file("video.mp4".into(), folder.clone(), media.clone()).await.unwrap();
+        save_media_file_with_policy("video.mp4".into(), folder.clone(), media.clone(), true).await.unwrap();
         for invalid in [vec![], b" \t\n".to_vec(), b"<html>".to_vec(), b"{}".to_vec()] {
-            assert!(save_media_file("video.mp4".into(), folder.clone(), invalid).await.is_err());
+            assert!(save_media_file_with_policy("video.mp4".into(), folder.clone(), invalid, true).await.is_err());
         }
         assert_eq!(fs::read(&target).unwrap(), media);
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
@@ -440,7 +519,7 @@ mod tests {
         let mut media = b"\0\0\0\x18ftypmp42".to_vec();
         media.resize(2048, 0);
         for expected in ["Vol. 2 final.mp4", "Vol. 2 final (2).mp4", "Vol. 2 final (3).mp4"] {
-            let saved = save_media_file("Vol. 2 final.mp4".into(), folder.clone(), media.clone()).await.unwrap();
+            let saved = save_media_file_with_policy("Vol. 2 final.mp4".into(), folder.clone(), media.clone(), true).await.unwrap();
             assert_eq!(std::path::Path::new(&saved).file_name().unwrap(), expected);
         }
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 3);

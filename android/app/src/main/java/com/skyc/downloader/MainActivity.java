@@ -33,7 +33,8 @@ import okio.BufferedSource;
 public class MainActivity extends BridgeActivity {
     private static final String USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36";
-    private static final long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
+    private static final long MAX_IMAGE_BYTES = 20L * 1024 * 1024;
+    private static final long MAX_REQUEST_BYTES = 20L * 1024 * 1024;
 
     private static final OkHttpClient httpClient = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -55,6 +56,21 @@ public class MainActivity extends BridgeActivity {
 
         public SkycHttpBridge(Context context) {
             this.context = context;
+        }
+
+        private static void validateRemoteUrl(String url) throws IOException {
+            if (url == null || url.isEmpty()) throw new IOException("Invalid URL");
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+            if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                throw new IOException("Only http and https URLs are allowed");
+            }
+            String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+            if ("169.254.169.254".equals(host)
+                    || "metadata.google.internal".equals(host)
+                    || "metadata.goog".equals(host)) {
+                throw new IOException("Blocked metadata endpoint");
+            }
         }
 
         // Only the app's own releases and commit notices may leave the WebView.
@@ -82,19 +98,29 @@ public class MainActivity extends BridgeActivity {
             try {
                 JSONObject payload = new JSONObject(jsonPayload);
                 String url = payload.getString("url");
+                validateRemoteUrl(url);
                 String method = payload.optString("method", "GET").toUpperCase();
                 Headers headers = readHeaders(payload.optJSONObject("headers"));
-                String bodyStr = payload.optString("body", null);
+                String bodyStr = payload.has("body") && !payload.isNull("body") ? payload.getString("body") : null;
 
                 Request.Builder reqBuilder = new Request.Builder()
                         .url(url)
                         .headers(headers);
 
-                if ("POST".equals(method) && bodyStr != null) {
+                if ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method)) {
                     String contentType = headers.get("Content-Type");
                     RequestBody reqBody = RequestBody.create(
-                            bodyStr, MediaType.parse(contentType != null ? contentType : "application/json; charset=utf-8"));
-                    reqBuilder.post(reqBody);
+                            bodyStr != null ? bodyStr : "",
+                            MediaType.parse(contentType != null ? contentType : "application/json; charset=utf-8"));
+                    reqBuilder.method(method, reqBody);
+                } else if ("DELETE".equals(method)) {
+                    RequestBody reqBody = bodyStr != null
+                            ? RequestBody.create(bodyStr, MediaType.parse(
+                                    headers.get("Content-Type") != null ? headers.get("Content-Type") : "application/json; charset=utf-8"))
+                            : null;
+                    reqBuilder.method(method, reqBody);
+                } else if ("HEAD".equals(method)) {
+                    reqBuilder.head();
                 } else {
                     reqBuilder.get();
                 }
@@ -102,7 +128,15 @@ public class MainActivity extends BridgeActivity {
                 try (Response response = httpClient.newCall(reqBuilder.build()).execute()) {
                     JSONObject result = new JSONObject();
                     result.put("status", response.code());
-                    result.put("body", response.body() != null ? response.body().string() : "");
+                    String respBody = "";
+                    if (response.body() != null && !"HEAD".equals(method)) {
+                        BufferedSource source = response.body().source();
+                        if (source.request(MAX_REQUEST_BYTES + 1)) {
+                            throw new IOException("Response exceeded 20 MB limit");
+                        }
+                        respBody = response.body().string();
+                    }
+                    result.put("body", respBody);
                     result.put("finalUrl", response.request().url().toString());
                     return result.toString();
                 }
@@ -144,8 +178,10 @@ public class MainActivity extends BridgeActivity {
 
         /** Requests a file with the headers its host expects. Refuses errors and partial answers. */
         private static Response openMedia(JSONObject payload) throws IOException, JSONException {
+            String url = payload.getString("url");
+            validateRemoteUrl(url);
             Headers headers = readHeaders(payload.optJSONObject("headers"));
-            Request.Builder request = new Request.Builder().url(payload.getString("url")).headers(headers);
+            Request.Builder request = new Request.Builder().url(url).headers(headers);
             if (headers.get("User-Agent") == null) request.header("User-Agent", USER_AGENT);
 
             Response response = httpClient.newCall(request.build()).execute();

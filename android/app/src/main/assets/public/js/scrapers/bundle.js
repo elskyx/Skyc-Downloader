@@ -344,7 +344,8 @@ var __SkycScraperEngine = (() => {
   }
   function attribute(html, pattern, name) {
     const tag = html.match(pattern)?.[0];
-    return decodeEntities(tag?.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1]);
+    const match = tag?.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"));
+    return decodeEntities(match?.[1] ?? match?.[2]);
   }
   function metaContent(html, property) {
     return attribute(html, new RegExp(`<meta[^>]+(?:property|name)="${property}"[^>]*>`, "i"), "content").trim();
@@ -447,8 +448,24 @@ var __SkycScraperEngine = (() => {
     if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(target)) return "photo";
     return /\.(mp3|m4a|aac|ogg)(\?|$)/i.test(target) ? "audio" : "video";
   }
-  async function getTokens(fetchClient) {
-    if (cachedTokens && Date.now() - cachedTokens.at < 8 * 60 * 1e3) return cachedTokens;
+  var BLOCKED_LINK_HOSTS = [
+    "scloudsave.com",
+    "soundloadmate.com",
+    "play.google.com",
+    "facebook.com",
+    "tiktok.com",
+    "instagram.com"
+  ];
+  function isBlockedLinkHost(href) {
+    try {
+      const host = new URL(href).hostname.toLowerCase();
+      return BLOCKED_LINK_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+    } catch (_) {
+      return true;
+    }
+  }
+  async function getTokens(fetchClient, forceRefresh = false) {
+    if (!forceRefresh && cachedTokens && Date.now() - cachedTokens.at < 8 * 60 * 1e3) return cachedTokens;
     const res = await fetchClient({
       url: PAGE,
       method: "GET",
@@ -462,8 +479,7 @@ var __SkycScraperEngine = (() => {
     cachedTokens = { exp, token, at: Date.now() };
     return cachedTokens;
   }
-  async function searchTokenHost(fetchClient, url) {
-    const { exp, token } = await getTokens(fetchClient);
+  async function postAjaxSearch(fetchClient, url, tokens) {
     const res = await fetchClient({
       url: `${ORIGIN}/api/ajaxSearch`,
       method: "POST",
@@ -473,11 +489,27 @@ var __SkycScraperEngine = (() => {
         Origin: ORIGIN,
         Referer: PAGE
       },
-      data: new URLSearchParams({ q: url, vt: "reel", t: "media", lang: "en", v: "v2", k_exp: exp, k_token: token }).toString()
+      data: new URLSearchParams({ q: url, vt: "reel", t: "media", lang: "en", v: "v2", k_exp: tokens.exp, k_token: tokens.token }).toString()
     }, "FastDL");
-    const payload = typeof res === "string" ? { data: res } : res || {};
+    return typeof res === "string" ? { data: res } : res || {};
+  }
+  async function searchTokenHost(fetchClient, url) {
+    const reused = Boolean(cachedTokens && Date.now() - cachedTokens.at < 8 * 60 * 1e3);
+    let payload;
+    try {
+      payload = await postAjaxSearch(fetchClient, url, await getTokens(fetchClient));
+      if (payload.status && payload.status !== "ok") {
+        throw new Error(textOf(payload.mess) || "FastDL rejected the request.");
+      }
+    } catch (err) {
+      cachedTokens = null;
+      if (!reused) throw err;
+      payload = await postAjaxSearch(fetchClient, url, await getTokens(fetchClient, true));
+      if (payload.status && payload.status !== "ok") {
+        throw new Error(textOf(payload.mess) || "FastDL rejected the request.");
+      }
+    }
     const html = typeof payload.data === "string" ? payload.data : "";
-    if (payload.status && payload.status !== "ok") throw new Error(textOf(payload.mess) || "FastDL rejected the request.");
     if (!html || html.includes("Please paste a valid link")) throw new Error("FastDL could not read that link.");
     const seen = /* @__PURE__ */ new Set();
     const formats = [];
@@ -486,7 +518,7 @@ var __SkycScraperEngine = (() => {
     for (const [, hrefRaw, inner] of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
       const href = decodeEntities(hrefRaw);
       if (!/^https?:/i.test(href) || seen.has(href)) continue;
-      if (/scloudsave|soundloadmate|play\.google|facebook\.com|tiktok\.com|instagram\.com/i.test(href)) continue;
+      if (isBlockedLinkHost(href)) continue;
       seen.add(href);
       const label = textOf(inner);
       const type = linkType(href, label);
@@ -544,10 +576,19 @@ var __SkycScraperEngine = (() => {
     const html = await fetchPage(fetchClient, `https://www.instagram.com/p/${post.code}/embed/captioned/`, "Instagram Embed");
     const image = attribute(html, /<img[^>]+class="EmbeddedMediaImage"[^>]*>/i, "src");
     if (!/data-media-type="GraphImage"/.test(html) || !image) throw new Error("The embed does not contain the full post.");
+    const authorText = textOf(html.match(/<a[^>]+class="UsernameText[^>]*>([\s\S]*?)<\/a>/i)?.[1]);
+    const authorHref = attribute(html, /<a[^>]+class="UsernameText[^>]*>/i, "href");
+    let handle = authorText;
+    if (!handle && authorHref) {
+      try {
+        handle = new URL(authorHref, "https://www.instagram.com").pathname.replace(/^\/+|\/+$/g, "");
+      } catch (_) {
+      }
+    }
     return {
       platform: "instagram",
       title: "Instagram Photo",
-      author: attribute(html, /<a[^>]+class="UsernameText[^>]*>/i, "href") || "Instagram",
+      author: handle ? handle.startsWith("@") ? handle : `@${handle}` : "Instagram",
       thumbnail: image,
       duration: 0,
       formats: [],
@@ -872,7 +913,8 @@ var __SkycScraperEngine = (() => {
       if (!sm) continue;
       try {
         let findPins2 = function(obj, depth = 0) {
-          if (!obj || depth > 8 || typeof obj !== "object") return;
+          if (!obj || depth > 8 || typeof obj !== "object" || visited.has(obj)) return;
+          visited.add(obj);
           if (obj.images?.orig?.url || obj.videos?.video_list || obj.story_pin_data) {
             if (obj.title && title === "Pinterest Pin") title = obj.title.trim();
             if (obj.grid_title && title === "Pinterest Pin") title = obj.grid_title.trim();
@@ -925,6 +967,7 @@ var __SkycScraperEngine = (() => {
         };
         var findPins = findPins2;
         const data = JSON.parse(sm[1]);
+        const visited = /* @__PURE__ */ new WeakSet();
         findPins2(data);
       } catch (_) {
       }
@@ -932,18 +975,19 @@ var __SkycScraperEngine = (() => {
     if (title === "Pinterest Pin") {
       const ogTitle = html.match(/<meta [^>]*property="og:title"[^>]*content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i);
       if (ogTitle) {
-        title = ogTitle[1].replace(/\s*\|\s*Pinterest$/i, "").trim();
+        title = decodeEntities(ogTitle[1]).replace(/\s*\|\s*Pinterest$/i, "").trim();
       }
     }
-    const ogVideo = html.match(/<meta [^>]*property="og:video(?::secure_url)?"[^>]*content="([^"]+)"/i);
-    if (isVideoFile(ogVideo?.[1]) && !formats.some((f) => f.url === ogVideo[1])) {
+    const ogVideoRaw = html.match(/<meta [^>]*property="og:video(?::secure_url)?"[^>]*content="([^"]+)"/i)?.[1];
+    const ogVideoUrl = decodeEntities(ogVideoRaw);
+    if (isVideoFile(ogVideoUrl) && !formats.some((f) => f.url === ogVideoUrl)) {
       formats.push({
         id: "pin_video_og",
         label: "Pinterest Video (MP4)",
         quality: "HD 720p",
         type: "video",
         ext: "mp4",
-        url: ogVideo[1]
+        url: ogVideoUrl
       });
     }
     const searchPage = !formats.length && !photos.length;
@@ -1338,8 +1382,9 @@ var __SkycScraperEngine = (() => {
     const formats = [];
     const play = photos.length ? "" : post.video?.play_addr?.url_list?.[0];
     if (play) {
+      const normalized = play.startsWith("//") ? `https:${play}` : play;
       for (const [ratio, label] of [["1080p", "Video 1080p (No Watermark)"], ["720p", "Video 720p (No Watermark)"]]) {
-        const link = new URL(play.replace("/playwm/", "/play/"));
+        const link = new URL(normalized.replace("/playwm/", "/play/"));
         link.searchParams.set("ratio", ratio);
         formats.push({ id: `douyin_${ratio}`, label, quality: ratio, type: "video", ext: "mp4", url: link.href });
       }
@@ -1517,6 +1562,7 @@ var __SkycScraperEngine = (() => {
     audio: ["mp3", "m4a", "flac", "wav", "ogg", "opus", "aac"],
     photo: ["jpg", "jpeg", "png", "gif", "webp", "heic", "avif"]
   };
+  var EXECUTABLE_EXTS = /* @__PURE__ */ new Set(["exe", "msi", "bat", "cmd", "ps1", "vbs", "js", "jse", "scr", "apk", "sh", "jar", "dll", "com"]);
   async function scrapeTeraBox(url, fetchClient) {
     return firstSuccess([["sechno", async () => {
       const res = await fetchClient({
@@ -1537,14 +1583,17 @@ var __SkycScraperEngine = (() => {
         const name = String(file.filename || res.title || "TeraBox File");
         const ext = name.match(/\.([a-z0-9]{1,5})$/i)?.[1].toLowerCase() || "bin";
         const type = Object.keys(TYPES).find((kind) => TYPES[kind].includes(ext)) || "file";
+        const isExecutable = EXECUTABLE_EXTS.has(ext);
+        const baseLabel = `${files.length > 1 ? name : "Original File"}${file.sizeFormatted ? ` (${file.sizeFormatted})` : ""}`;
         return {
           id: `terabox_${i + 1}`,
-          label: `${files.length > 1 ? name : "Original File"}${file.sizeFormatted ? ` (${file.sizeFormatted})` : ""}`,
+          label: isExecutable ? `${baseLabel} [Executable \u2014 verify before opening]` : baseLabel,
           quality: "Original",
           type,
           ext,
           url: file.downloadUrl,
-          title: name.replace(/\.[a-z0-9]{1,5}$/i, "")
+          title: name.replace(/\.[a-z0-9]{1,5}$/i, ""),
+          ...isExecutable && { warning: "Executable file \u2014 verify source before opening." }
         };
       });
       return {

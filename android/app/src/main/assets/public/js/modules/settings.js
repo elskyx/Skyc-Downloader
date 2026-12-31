@@ -51,21 +51,39 @@ export function initSettings() {
     pinToggle.addEventListener("change", async () => {
       if (pinToggle.checked) {
         const pin = prompt("Enter a 4-digit PIN to secure your app:");
-        if (pin && /^\d{4}$/.test(pin)) {
-          await setStoredPin(pin);
-          showToast("PIN lock enabled", "success");
+        if (pin === null) {
+          pinToggle.checked = false;
+          return;
+        }
+        if (/^\d{4}$/.test(pin)) {
+          try {
+            await setStoredPin(pin);
+            showToast("PIN lock enabled", "success");
+          } catch (err) {
+            pinToggle.checked = false;
+            showToast(err.message || "Unable to enable PIN lock.", "danger");
+          }
         } else {
           pinToggle.checked = false;
           showToast("Invalid PIN. Must be exactly 4 digits.", "warning");
         }
       } else {
         const current = prompt("Enter your current 4-digit PIN to disable PIN lock:");
-        if (await checkStoredPin(current)) {
-          await setStoredPin("");
-          showToast("PIN lock disabled", "info");
-        } else {
+        if (current === null) {
           pinToggle.checked = true;
-          showToast("Incorrect PIN. Lock remains enabled.", "danger");
+          return;
+        }
+        try {
+          if (await checkStoredPin(current)) {
+            await setStoredPin("");
+            showToast("PIN lock disabled", "info");
+          } else {
+            pinToggle.checked = true;
+            showToast("Incorrect PIN. Lock remains enabled.", "danger");
+          }
+        } catch (err) {
+          pinToggle.checked = true;
+          showToast(err.message || "Unable to verify PIN.", "danger");
         }
       }
       triggerHaptic("medium");
@@ -94,11 +112,22 @@ export function initSettings() {
       if (!val) {
         localStorage.removeItem("skyc_cobalt_instance");
         showToast("Custom Cobalt instance removed. YouTube uses the public converter again.", "info");
-      } else if (!val.startsWith("http://") && !val.startsWith("https://")) {
-        showToast("Please enter a valid URL starting with https://", "warning");
       } else {
-        localStorage.setItem("skyc_cobalt_instance", val);
-        showToast("Custom Cobalt instance saved", "success");
+        let parsed;
+        try {
+          parsed = new URL(val);
+        } catch (_) {}
+        if (!parsed || !["http:", "https:"].includes(parsed.protocol)) {
+          showToast("Please enter a valid URL starting with https:// or http://", "warning");
+        } else {
+          localStorage.setItem("skyc_cobalt_instance", val);
+          showToast(
+            parsed.protocol === "http:"
+              ? "Saved (HTTP works in Android/Windows apps; browser mode requires HTTPS)"
+              : "Custom Cobalt instance saved",
+            parsed.protocol === "http:" ? "info" : "success"
+          );
+        }
       }
       triggerHaptic("medium");
     });

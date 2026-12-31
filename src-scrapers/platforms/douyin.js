@@ -29,8 +29,9 @@ async function viaSharePage(url, fetchClient) {
   // For photo posts the "video" is only the soundtrack.
   const play = photos.length ? "" : post.video?.play_addr?.url_list?.[0];
   if (play) {
+    const normalized = play.startsWith("//") ? `https:${play}` : play;
     for (const [ratio, label] of [["1080p", "Video 1080p (No Watermark)"], ["720p", "Video 720p (No Watermark)"]]) {
-      const link = new URL(play.replace("/playwm/", "/play/"));
+      const link = new URL(normalized.replace("/playwm/", "/play/"));
       link.searchParams.set("ratio", ratio);
       formats.push({ id: `douyin_${ratio}`, label, quality: ratio, type: "video", ext: "mp4", url: link.href });
     }

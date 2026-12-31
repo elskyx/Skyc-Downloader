@@ -2,7 +2,7 @@
 // The public post page carries the media as JSON. FastDL covers posts that
 // Instagram hides from visitors on some networks.
 import { fetchPage, fetchPageWithUrl, finalError } from "../lib/http.js";
-import { attribute, metaContent } from "../lib/html.js";
+import { attribute, metaContent, textOf } from "../lib/html.js";
 import { describePost, findPost } from "../lib/metaPost.js";
 import { firstSuccess } from "../lib/retry.js";
 import { searchTokenHost } from "../lib/tokenHost.js";
@@ -38,10 +38,18 @@ async function viaEmbed(post, fetchClient) {
   const image = attribute(html, /<img[^>]+class="EmbeddedMediaImage"[^>]*>/i, "src");
   // For videos and albums the embed holds only a cover, which is not the post.
   if (!/data-media-type="GraphImage"/.test(html) || !image) throw new Error("The embed does not contain the full post.");
+  const authorText = textOf(html.match(/<a[^>]+class="UsernameText[^>]*>([\s\S]*?)<\/a>/i)?.[1]);
+  const authorHref = attribute(html, /<a[^>]+class="UsernameText[^>]*>/i, "href");
+  let handle = authorText;
+  if (!handle && authorHref) {
+    try {
+      handle = new URL(authorHref, "https://www.instagram.com").pathname.replace(/^\/+|\/+$/g, "");
+    } catch (_) {}
+  }
   return {
     platform: "instagram",
     title: "Instagram Photo",
-    author: attribute(html, /<a[^>]+class="UsernameText[^>]*>/i, "href") || "Instagram",
+    author: handle ? (handle.startsWith("@") ? handle : `@${handle}`) : "Instagram",
     thumbnail: image,
     duration: 0,
     formats: [],

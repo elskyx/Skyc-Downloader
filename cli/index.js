@@ -115,17 +115,26 @@ ${pc.bold("EXAMPLES:")}
 }
 
 async function run() {
-  const { values, positionals } = parseArgs({
-    options: {
-      output: { type: "string", short: "o" },
-      audio: { type: "boolean", short: "a", default: false },
-      pdf: { type: "boolean", short: "p", default: false },
-      yes: { type: "boolean", short: "y", default: false },
-      help: { type: "boolean", short: "h", default: false },
-      version: { type: "boolean", short: "v", default: false },
-    },
-    allowPositionals: true,
-  });
+  let parsed;
+  try {
+    parsed = parseArgs({
+      options: {
+        output: { type: "string", short: "o" },
+        audio: { type: "boolean", short: "a", default: false },
+        pdf: { type: "boolean", short: "p", default: false },
+        yes: { type: "boolean", short: "y", default: false },
+        help: { type: "boolean", short: "h", default: false },
+        version: { type: "boolean", short: "v", default: false },
+      },
+      allowPositionals: true,
+    });
+  } catch (err) {
+    console.error(`${pc.red("Error:")} ${err.message}`);
+    console.error("Run `skyc --help` to see available options.");
+    process.exitCode = 1;
+    return;
+  }
+  const { values, positionals } = parsed;
 
   if (values.version) {
     console.log(`Skyc CLI v${CLI_VERSION}`);
@@ -241,7 +250,7 @@ async function run() {
     const ext = selectedFormat.ext || "mp4";
     const destPath = path.join(outputDir, `${sanitizeFilename(selectedFormat.title || data.title)}.${ext}`);
 
-    s.start(`Downloading ${selectedFormat.label}...`);
+    s.start(`Downloading ${selectedFormat.label || selectedFormat.quality || "media"}...`);
     const dlResult = await downloadMediaFile(selectedFormat.url, destPath, (pct) => {
       s.message(`Downloading: ${pct}%`);
     }, { headers: selectedFormat.headers, kind: selectedFormat.type });

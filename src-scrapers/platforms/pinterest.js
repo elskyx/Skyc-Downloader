@@ -1,5 +1,6 @@
 // src-scrapers/platforms/pinterest.js
 import { CLIENT_UA } from "../lib/http.js";
+import { decodeEntities } from "../lib/html.js";
 
 // Pins also list HLS and DASH playlists, which are not files a player can open.
 const isVideoFile = url => /^https?:\/\/[^?#]+\.mp4(?:[?#]|$)/i.test(url || "");
@@ -78,8 +79,10 @@ function parsePinterestHtml(html, fallbackUrl = "") {
     if (!sm) continue;
     try {
       const data = JSON.parse(sm[1]);
+      const visited = new WeakSet();
       function findPins(obj, depth = 0) {
-        if (!obj || depth > 8 || typeof obj !== "object") return;
+        if (!obj || depth > 8 || typeof obj !== "object" || visited.has(obj)) return;
+        visited.add(obj);
         if (obj.images?.orig?.url || obj.videos?.video_list || obj.story_pin_data) {
           if (obj.title && title === "Pinterest Pin") title = obj.title.trim();
           if (obj.grid_title && title === "Pinterest Pin") title = obj.grid_title.trim();
@@ -145,19 +148,20 @@ function parsePinterestHtml(html, fallbackUrl = "") {
     const ogTitle = html.match(/<meta [^>]*property="og:title"[^>]*content="([^"]+)"/i) ||
                     html.match(/<title>([^<]+)<\/title>/i);
     if (ogTitle) {
-      title = ogTitle[1].replace(/\s*\|\s*Pinterest$/i, "").trim();
+      title = decodeEntities(ogTitle[1]).replace(/\s*\|\s*Pinterest$/i, "").trim();
     }
   }
 
-  const ogVideo = html.match(/<meta [^>]*property="og:video(?::secure_url)?"[^>]*content="([^"]+)"/i);
-  if (isVideoFile(ogVideo?.[1]) && !formats.some((f) => f.url === ogVideo[1])) {
+  const ogVideoRaw = html.match(/<meta [^>]*property="og:video(?::secure_url)?"[^>]*content="([^"]+)"/i)?.[1];
+  const ogVideoUrl = decodeEntities(ogVideoRaw);
+  if (isVideoFile(ogVideoUrl) && !formats.some((f) => f.url === ogVideoUrl)) {
     formats.push({
       id: "pin_video_og",
       label: "Pinterest Video (MP4)",
       quality: "HD 720p",
       type: "video",
       ext: "mp4",
-      url: ogVideo[1],
+      url: ogVideoUrl,
     });
   }
 

@@ -127,3 +127,98 @@ for (const [url, source, html, expected] of [
     }
   });
 }
+
+test("Instagram embed extracts handle instead of profile URL", async () => {
+  const html = '<div data-media-type="GraphImage">' +
+    '<a class="UsernameText" href="https://www.instagram.com/demo_user/">demo_user</a>' +
+    '<img class="EmbeddedMediaImage" src="https://cdn.example.org/photo.jpg" /></div>';
+  const result = await extractMedia("https://www.instagram.com/p/AbC123/", async (req, name) => {
+    if (name === "Instagram Embed") return html;
+    throw new Error("blocked");
+  });
+  assert.equal(result.author, "@demo_user");
+});
+
+test("Douyin handles protocol-relative video URLs", async () => {
+  const state = {
+    loaderData: {
+      page: {
+        videoInfoRes: {
+          item_list: [{
+            desc: "Sample",
+            author: { nickname: "User" },
+            video: { play_addr: { url_list: ["//cdn.example.org/playwm/123.mp4"] }, duration: 5000 },
+          }],
+        },
+      },
+    },
+  };
+  const html = `<script>window._ROUTER_DATA = ${JSON.stringify(state)}</script>`;
+  const result = await extractMedia("https://www.douyin.com/video/71234567890", async () => html);
+  assert.equal(result.formats[0].url, "https://cdn.example.org/play/123.mp4?ratio=1080p");
+});
+
+test("Pinterest decodes HTML entities in fallback metadata", async () => {
+  const html = '<!doctype html><html><head>' +
+    '<meta property="og:title" content="Cats &amp; Dogs | Pinterest" />' +
+    '<meta property="og:video" content="https://v1.pinimg.com/videos/demo.mp4?a=1&amp;b=2" />' +
+    '</head><body>' + ' '.repeat(120) + '</body></html>';
+  const result = await extractMedia("https://www.pinterest.com/pin/123/", async () => html);
+  assert.equal(result.title, "Cats & Dogs");
+  assert.equal(result.formats[0].url, "https://v1.pinimg.com/videos/demo.mp4?a=1&b=2");
+});
+
+test("TeraBox flags executable files with a warning label", async () => {
+  const result = await extractMedia("https://www.terabox.com/s/1abc", async () => ({
+    files: [{ filename: "installer.exe", downloadUrl: "https://cdn.example.org/installer.exe", sizeFormatted: "4 MB" }],
+  }));
+  assert.match(result.formats[0].label, /Executable/);
+  assert.ok(result.formats[0].warning);
+});
+
+test("FastDL refreshes rejected tokens and keeps CDN links with social domains in query params", async () => {
+  let tokenRound = 0;
+  let postCount = 0;
+  const cdnUrl = "https://cdn.example.org/dl?ref=instagram.com&ok=1";
+  const result = await extractMedia("https://www.instagram.com/p/Refresh1/", async (req, name) => {
+    if (name === "Instagram") throw new Error("blocked");
+    if (name === "FastDL" && req.method === "GET") {
+      tokenRound += 1;
+      return `<script>k_exp="${tokenRound}";k_token="tok${tokenRound}";</script>`;
+    }
+    if (name === "FastDL" && req.method === "POST") {
+      postCount += 1;
+      if (postCount === 2) return { status: "error", mess: "Token expired" };
+      return {
+        status: "ok",
+        data: `<h3>Clip</h3><a href="${cdnUrl}">Download Video</a>`,
+      };
+    }
+    throw new Error("unexpected");
+  });
+  assert.equal(result.formats[0].url, cdnUrl);
+  // Second call reuses cached token, gets rejected, refreshes token, and succeeds.
+  const second = await extractMedia("https://www.instagram.com/p/Refresh2/", async (req, name) => {
+    if (name === "Instagram") throw new Error("blocked");
+    if (name === "FastDL" && req.method === "GET") {
+      tokenRound += 1;
+      return `<script>k_exp="${tokenRound}";k_token="tok${tokenRound}";</script>`;
+    }
+    if (name === "FastDL" && req.method === "POST") {
+      postCount += 1;
+      if (postCount === 2) return { status: "error", mess: "Token expired" };
+      return {
+        status: "ok",
+        data: `<h3>Clip 2</h3><a href="${cdnUrl}">Download Video</a>`,
+      };
+    }
+    throw new Error("unexpected");
+  });
+  assert.equal(second.formats[0].url, cdnUrl);
+  assert.equal(tokenRound, 2);
+});
+
+test("html attribute helper supports single-quoted attributes", async () => {
+  const { attribute } = await import("../src-scrapers/lib/html.js");
+  assert.equal(attribute("<a href='https://example.org/?a=1&amp;b=2'>x</a>", /<a[^>]*>/, "href"), "https://example.org/?a=1&b=2");
+});

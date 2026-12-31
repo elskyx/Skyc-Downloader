@@ -13,7 +13,8 @@ export function decodeEntities(text) {
 /** Reads one attribute of the first tag that `pattern` matches. */
 export function attribute(html, pattern, name) {
   const tag = html.match(pattern)?.[0];
-  return decodeEntities(tag?.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1]);
+  const match = tag?.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"));
+  return decodeEntities(match?.[1] ?? match?.[2]);
 }
 
 export function metaContent(html, property) {

@@ -8,6 +8,7 @@ const TYPES = {
   audio: ["mp3", "m4a", "flac", "wav", "ogg", "opus", "aac"],
   photo: ["jpg", "jpeg", "png", "gif", "webp", "heic", "avif"],
 };
+const EXECUTABLE_EXTS = new Set(["exe", "msi", "bat", "cmd", "ps1", "vbs", "js", "jse", "scr", "apk", "sh", "jar", "dll", "com"]);
 
 export async function scrapeTeraBox(url, fetchClient) {
   return firstSuccess([["sechno", async () => {
@@ -31,14 +32,17 @@ export async function scrapeTeraBox(url, fetchClient) {
       const name = String(file.filename || res.title || "TeraBox File");
       const ext = name.match(/\.([a-z0-9]{1,5})$/i)?.[1].toLowerCase() || "bin";
       const type = Object.keys(TYPES).find(kind => TYPES[kind].includes(ext)) || "file";
+      const isExecutable = EXECUTABLE_EXTS.has(ext);
+      const baseLabel = `${files.length > 1 ? name : "Original File"}${file.sizeFormatted ? ` (${file.sizeFormatted})` : ""}`;
       return {
         id: `terabox_${i + 1}`,
-        label: `${files.length > 1 ? name : "Original File"}${file.sizeFormatted ? ` (${file.sizeFormatted})` : ""}`,
+        label: isExecutable ? `${baseLabel} [Executable — verify before opening]` : baseLabel,
         quality: "Original",
         type,
         ext,
         url: file.downloadUrl,
         title: name.replace(/\.[a-z0-9]{1,5}$/i, ""),
+        ...(isExecutable && { warning: "Executable file — verify source before opening." }),
       };
     });
     return {

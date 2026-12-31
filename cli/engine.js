@@ -10,9 +10,10 @@ export const SKYC_DIR = path.join(os.homedir(), ".skyc");
 export const CONFIG_PATH = path.join(SKYC_DIR, "config.json");
 export const HISTORY_PATH = path.join(SKYC_DIR, "history.json");
 
-// Ensure .skyc config directory exists
-if (!fs.existsSync(SKYC_DIR)) {
-  fs.mkdirSync(SKYC_DIR, { recursive: true });
+function ensureSkycDir() {
+  if (!fs.existsSync(SKYC_DIR)) {
+    fs.mkdirSync(SKYC_DIR, { recursive: true });
+  }
 }
 
 export const { detectPlatform } = globalThis.__SkycScraperEngine;
@@ -222,12 +223,14 @@ export function addToHistory(item) {
   list.unshift(item);
   if (list.length > 500) list.pop();
   try {
+    ensureSkycDir();
     fs.writeFileSync(HISTORY_PATH, JSON.stringify(list, null, 2));
   } catch (_) {}
 }
 
 export function clearHistory() {
   try {
+    ensureSkycDir();
     fs.writeFileSync(HISTORY_PATH, "[]");
   } catch (_) {}
 }
@@ -250,6 +253,7 @@ export function getSavedConfig() {
 
 export function saveConfig(cfg) {
   try {
+    ensureSkycDir();
     fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2));
   } catch (_) {}
 }

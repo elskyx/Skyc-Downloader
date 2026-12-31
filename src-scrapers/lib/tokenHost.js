@@ -33,8 +33,22 @@ function linkType(href, label) {
   return /\.(mp3|m4a|aac|ogg)(\?|$)/i.test(target) ? "audio" : "video";
 }
 
-async function getTokens(fetchClient) {
-  if (cachedTokens && Date.now() - cachedTokens.at < 8 * 60 * 1000) return cachedTokens;
+const BLOCKED_LINK_HOSTS = [
+  "scloudsave.com", "soundloadmate.com", "play.google.com",
+  "facebook.com", "tiktok.com", "instagram.com",
+];
+
+function isBlockedLinkHost(href) {
+  try {
+    const host = new URL(href).hostname.toLowerCase();
+    return BLOCKED_LINK_HOSTS.some(domain => host === domain || host.endsWith(`.${domain}`));
+  } catch (_) {
+    return true;
+  }
+}
+
+async function getTokens(fetchClient, forceRefresh = false) {
+  if (!forceRefresh && cachedTokens && Date.now() - cachedTokens.at < 8 * 60 * 1000) return cachedTokens;
 
   const res = await fetchClient({
     url: PAGE,
@@ -51,8 +65,7 @@ async function getTokens(fetchClient) {
   return cachedTokens;
 }
 
-export async function searchTokenHost(fetchClient, url) {
-  const { exp, token } = await getTokens(fetchClient);
+async function postAjaxSearch(fetchClient, url, tokens) {
   const res = await fetchClient({
     url: `${ORIGIN}/api/ajaxSearch`,
     method: "POST",
@@ -62,12 +75,29 @@ export async function searchTokenHost(fetchClient, url) {
       Origin: ORIGIN,
       Referer: PAGE,
     },
-    data: new URLSearchParams({ q: url, vt: "reel", t: "media", lang: "en", v: "v2", k_exp: exp, k_token: token }).toString(),
+    data: new URLSearchParams({ q: url, vt: "reel", t: "media", lang: "en", v: "v2", k_exp: tokens.exp, k_token: tokens.token }).toString(),
   }, "FastDL");
+  return typeof res === "string" ? { data: res } : res || {};
+}
 
-  const payload = typeof res === "string" ? { data: res } : res || {};
+export async function searchTokenHost(fetchClient, url) {
+  const reused = Boolean(cachedTokens && Date.now() - cachedTokens.at < 8 * 60 * 1000);
+  let payload;
+  try {
+    payload = await postAjaxSearch(fetchClient, url, await getTokens(fetchClient));
+    if (payload.status && payload.status !== "ok") {
+      throw new Error(textOf(payload.mess) || "FastDL rejected the request.");
+    }
+  } catch (err) {
+    cachedTokens = null;
+    if (!reused) throw err;
+    payload = await postAjaxSearch(fetchClient, url, await getTokens(fetchClient, true));
+    if (payload.status && payload.status !== "ok") {
+      throw new Error(textOf(payload.mess) || "FastDL rejected the request.");
+    }
+  }
+
   const html = typeof payload.data === "string" ? payload.data : "";
-  if (payload.status && payload.status !== "ok") throw new Error(textOf(payload.mess) || "FastDL rejected the request.");
   if (!html || html.includes("Please paste a valid link")) throw new Error("FastDL could not read that link.");
 
   const seen = new Set();
@@ -78,7 +108,7 @@ export async function searchTokenHost(fetchClient, url) {
   for (const [, hrefRaw, inner] of html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
     const href = decodeEntities(hrefRaw);
     if (!/^https?:/i.test(href) || seen.has(href)) continue;
-    if (/scloudsave|soundloadmate|play\.google|facebook\.com|tiktok\.com|instagram\.com/i.test(href)) continue;
+    if (isBlockedLinkHost(href)) continue;
     seen.add(href);
 
     const label = textOf(inner);

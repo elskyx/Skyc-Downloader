@@ -4,16 +4,39 @@ import { triggerHaptic, showToast } from "../utils/index.js";
 const PIN_HASH_KEY = "skyc_stored_pin_hash";
 const PIN_LEGACY_KEY = "skyc_stored_pin";
 const PIN_ENABLED_KEY = "skyc_pin_lock_enabled";
+const PIN_ATTEMPTS_KEY = "skyc_pin_failed_attempts";
+const PIN_LOCKOUT_KEY = "skyc_pin_lockout_until";
 const PIN_SALT = "skyc-pin-v1:";
 const MAX_PIN_ATTEMPTS = 5;
 const PIN_LOCKOUT_MS = 30_000;
 
 let currentPinInput = "";
 let pendingAuthCallback = null;
-let failedPinAttempts = 0;
-let pinLockoutUntil = 0;
+
+function getLockoutUntil() {
+  return Number(localStorage.getItem(PIN_LOCKOUT_KEY) || "0") || 0;
+}
+
+function clearPinFailures() {
+  localStorage.removeItem(PIN_ATTEMPTS_KEY);
+  localStorage.removeItem(PIN_LOCKOUT_KEY);
+}
+
+function recordPinFailure() {
+  const attempts = (Number(localStorage.getItem(PIN_ATTEMPTS_KEY) || "0") || 0) + 1;
+  if (attempts >= MAX_PIN_ATTEMPTS) {
+    localStorage.setItem(PIN_LOCKOUT_KEY, String(Date.now() + PIN_LOCKOUT_MS));
+    localStorage.removeItem(PIN_ATTEMPTS_KEY);
+    return true;
+  }
+  localStorage.setItem(PIN_ATTEMPTS_KEY, String(attempts));
+  return false;
+}
 
 async function hashPin(pin) {
+  if (!globalThis.crypto?.subtle?.digest) {
+    throw new Error("Secure context (HTTPS or localhost) is required for PIN hashing.");
+  }
   const bytes = new TextEncoder().encode(`${PIN_SALT}${pin}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -34,15 +57,13 @@ export async function setStoredPin(pin) {
     localStorage.setItem(PIN_HASH_KEY, hash);
     localStorage.removeItem(PIN_LEGACY_KEY);
     localStorage.setItem(PIN_ENABLED_KEY, "true");
-    failedPinAttempts = 0;
-    pinLockoutUntil = 0;
+    clearPinFailures();
   } else {
     localStorage.removeItem(PIN_HASH_KEY);
     localStorage.removeItem(PIN_LEGACY_KEY);
     localStorage.setItem(PIN_ENABLED_KEY, "false");
     sessionStorage.removeItem("skyc_session_unlocked");
-    failedPinAttempts = 0;
-    pinLockoutUntil = 0;
+    clearPinFailures();
   }
 }
 
@@ -110,8 +131,9 @@ function updatePinDots() {
 }
 
 export function handlePinKeyPress(digit) {
-  if (Date.now() < pinLockoutUntil) {
-    const waitSec = Math.ceil((pinLockoutUntil - Date.now()) / 1000);
+  const lockoutUntil = getLockoutUntil();
+  if (Date.now() < lockoutUntil) {
+    const waitSec = Math.ceil((lockoutUntil - Date.now()) / 1000);
     showToast(`Too many wrong PINs. Try again in ${waitSec}s.`, "warning");
     return;
   }
@@ -135,35 +157,39 @@ export function handlePinBackspace() {
 
 async function validateEnteredPin() {
   const candidate = currentPinInput;
-  if (Date.now() < pinLockoutUntil) {
+  if (Date.now() < getLockoutUntil()) {
     currentPinInput = "";
     updatePinDots();
     return;
   }
-  if (await checkStoredPin(candidate)) {
-    failedPinAttempts = 0;
-    pinLockoutUntil = 0;
-    triggerHaptic("medium");
-    sessionStorage.setItem("skyc_session_unlocked", "true");
-    closePinModal(true);
-  } else {
-    failedPinAttempts += 1;
-    if (failedPinAttempts >= MAX_PIN_ATTEMPTS) {
-      pinLockoutUntil = Date.now() + PIN_LOCKOUT_MS;
-      failedPinAttempts = 0;
-      showToast("Too many wrong PINs. Locked for 30s.", "danger");
-    } else {
-      showToast("Incorrect PIN code", "danger");
+  try {
+    if (await checkStoredPin(candidate)) {
+      clearPinFailures();
+      triggerHaptic("medium");
+      sessionStorage.setItem("skyc_session_unlocked", "true");
+      closePinModal(true);
+      return;
     }
-    triggerHaptic("error");
-    const container = document.querySelector(".pin-pad-container");
-    if (container) {
-      container.style.animation = "shake 0.3s ease";
-      setTimeout(() => (container.style.animation = ""), 300);
-    }
+  } catch (err) {
+    showToast(err.message || "Unable to verify PIN", "danger");
     currentPinInput = "";
     updatePinDots();
+    return;
   }
+
+  if (recordPinFailure()) {
+    showToast("Too many wrong PINs. Locked for 30s.", "danger");
+  } else {
+    showToast("Incorrect PIN code", "danger");
+  }
+  triggerHaptic("error");
+  const container = document.querySelector(".pin-pad-container");
+  if (container) {
+    container.style.animation = "shake 0.3s ease";
+    setTimeout(() => (container.style.animation = ""), 300);
+  }
+  currentPinInput = "";
+  updatePinDots();
 }
 
 export function initAuthListeners() {
