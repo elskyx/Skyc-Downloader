@@ -124,7 +124,7 @@ export async function checkForAppUpdates({ manual = false } = {}) {
           publishedAt: releaseData.published_at || new Date().toISOString(),
           releaseUrl: releaseData.html_url || `https://github.com/${GITHUB_REPO}/releases`,
           downloadUrl: asset?.browser_download_url || releaseData.html_url,
-          downloadLabel: asset ? `Download ${android ? "APK" : "EXE"} (v${latestTag})` : "View release",
+          downloadLabel: "Update Now",
           uniqueId: `release_${latestTag}`,
         };
 
