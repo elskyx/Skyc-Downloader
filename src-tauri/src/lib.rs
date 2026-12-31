@@ -1,7 +1,7 @@
 mod media;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::str::FromStr;
@@ -9,6 +9,7 @@ use std::time::Duration;
 use tauri::Emitter;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+const MAX_HTTP_RESPONSE_BYTES: usize = 20 * 1024 * 1024;
 
 #[derive(Serialize, Clone)]
 struct DownloadProgressPayload {
@@ -31,14 +32,6 @@ struct MediaRequest {
     subfolder: String,
     kind: String,
     headers: HashMap<String, String>,
-}
-
-#[derive(Deserialize)]
-struct HttpRequestPayload {
-    url: String,
-    method: Option<String>,
-    headers: Option<HashMap<String, String>>,
-    body: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -85,7 +78,7 @@ async fn tauri_http_request(
         req = req.body(b);
     }
 
-    let response = req.send().await.map_err(|e| e.to_string())?;
+    let mut response = req.send().await.map_err(|e| e.to_string())?;
     let status = response.status().as_u16();
     let final_url = response.url().to_string();
 
@@ -96,7 +89,14 @@ async fn tauri_http_request(
         }
     }
 
-    let text_data = response.text().await.map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
+        if bytes.len().saturating_add(chunk.len()) > MAX_HTTP_RESPONSE_BYTES {
+            return Err("Response exceeded 20 MB limit".into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let text_data = String::from_utf8_lossy(&bytes).into_owned();
 
     Ok(HttpResponsePayload {
         status,

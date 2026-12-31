@@ -8,12 +8,13 @@ const baseName = path => String(path).split(/[\\/]/).pop();
 /** "name.ext", or "name (2).ext" and so on when the folder already holds it. */
 async function freeName(Filesystem, folder, filename) {
   const [, stem, ext] = filename.match(/^(.*?)(\.[A-Za-z0-9]{1,5})?$/);
-  for (let number = 1; ; number++) {
+  for (let number = 1; number < 1000; number++) {
     const name = number === 1 ? filename : `${stem} (${number})${ext || ""}`;
     const taken = await Filesystem.stat({ path: `${folder}/${name}`, directory: "DOCUMENTS" })
       .then(() => true, () => false);
     if (!taken) return name;
   }
+  throw new Error(`Too many files are already named ${filename}`);
 }
 
 /** Reads a complete media file and tells which extension it should have. */

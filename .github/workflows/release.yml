@@ -27,6 +27,7 @@ jobs:
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/skyc-release.p12"
+          chmod 600 "$RUNNER_TEMP/skyc-release.p12"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

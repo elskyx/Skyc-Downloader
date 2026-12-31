@@ -82,7 +82,7 @@ export function needsResolving(url) {
   return typeof url === "string" && url.startsWith("youtube_resolve:");
 }
 
-/** Returns the direct link of an option. Part of the bundle, so it can be patched over the air. */
+/** Returns the direct link of an option using the bundled resolver. */
 export async function resolveMedia(url, fetchClient, options) {
   return needsResolving(url) ? resolveYouTube(url, fetchClient, options) : url;
 }

@@ -6,7 +6,7 @@ import {
   requestNotificationPermission,
   APP_CURRENT_VERSION,
 } from "./update.js";
-import { isPinLockEnabled, setStoredPin } from "./authManager.js";
+import { checkStoredPin, isPinLockEnabled, setStoredPin } from "./authManager.js";
 import { showToast, triggerHaptic } from "../utils/index.js";
 
 export function initSettings() {
@@ -48,19 +48,25 @@ export function initSettings() {
   const pinToggle = document.getElementById("pinLockToggle");
   if (pinToggle) {
     pinToggle.checked = isPinLockEnabled();
-    pinToggle.addEventListener("change", () => {
+    pinToggle.addEventListener("change", async () => {
       if (pinToggle.checked) {
         const pin = prompt("Enter a 4-digit PIN to secure your app:");
         if (pin && /^\d{4}$/.test(pin)) {
-          setStoredPin(pin);
+          await setStoredPin(pin);
           showToast("PIN lock enabled", "success");
         } else {
           pinToggle.checked = false;
           showToast("Invalid PIN. Must be exactly 4 digits.", "warning");
         }
       } else {
-        setStoredPin("");
-        showToast("PIN lock disabled", "info");
+        const current = prompt("Enter your current 4-digit PIN to disable PIN lock:");
+        if (await checkStoredPin(current)) {
+          await setStoredPin("");
+          showToast("PIN lock disabled", "info");
+        } else {
+          pinToggle.checked = true;
+          showToast("Incorrect PIN. Lock remains enabled.", "danger");
+        }
       }
       triggerHaptic("medium");
     });

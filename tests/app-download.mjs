@@ -113,4 +113,8 @@ test("a download goes to the folder of its type under a valid name", () => {
   assert.deepEqual(target({}).headers, {});
   // A cut in the middle of an emoji leaves half a character, which native code refuses.
   assert.equal(sanitizeFilename("x".repeat(79) + "😀"), "x".repeat(79));
+  assert.equal(sanitizeFilename("CON"), "_CON");
+  assert.equal(sanitizeFilename("nul.txt"), "_nul.txt");
+  assert.equal(sanitizeFilename("clip. ."), "clip");
+  assert.match(sanitizeFilename(".."), /^skyc_\d+$/);
 });

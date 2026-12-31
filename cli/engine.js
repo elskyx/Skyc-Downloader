@@ -24,7 +24,10 @@ export function sanitizeFilename(title, maxLength = 80) {
   clean = clean.replace(/\s+/g, " ");
   // Half an emoji at the cut is not a valid file name.
   if (clean.length > maxLength) clean = clean.substring(0, maxLength).replace(/[\uD800-\uDBFF]$/, "").trim();
-  return clean || `skyc_${Date.now()}`;
+  clean = clean.replace(/[. ]+$/, "");
+  if (!clean || /^\.+$/.test(clean)) return `skyc_${Date.now()}`;
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(clean)) clean = `_${clean}`;
+  return clean;
 }
 
 /** Node only says "fetch failed" and keeps the reason in `cause`. */
@@ -178,9 +181,16 @@ export async function compileImagesToPdf(images, destPath, onProgress = () => {}
       const res = await request(url, { headers: { "User-Agent": CHROME_UA, ...headers } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const imgBytes = new Uint8Array(await res.arrayBuffer());
-      const img = imgBytes[0] === 0x89 && imgBytes[1] === 0x50
-        ? await pdfDoc.embedPng(imgBytes)
-        : await pdfDoc.embedJpg(imgBytes);
+      const mime = res.headers.get("content-type") || "";
+      const imgType = checkMediaFile(imgBytes, { kind: "photo", ext: "", mime });
+      let img;
+      if (imgType === "png") {
+        img = await pdfDoc.embedPng(imgBytes);
+      } else if (imgType === "jpg" || imgType === "jpeg") {
+        img = await pdfDoc.embedJpg(imgBytes);
+      } else {
+        throw new Error(`Unsupported image format (${imgType || "unknown"}). Only PNG and JPEG are supported in PDFs.`);
+      }
 
       const { width, height } = img.scale(1.0);
       const page = pdfDoc.addPage([width, height]);

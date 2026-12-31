@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { detectPlatform, downloadMediaFile, scrapeUrl, compileImagesToPdf } from "../cli/engine.js";
+import { detectPlatform, downloadMediaFile, scrapeUrl, compileImagesToPdf, sanitizeFilename } from "../cli/engine.js";
 
 test("each platform URL reaches its own handler", async t => {
   const domains = {
@@ -141,4 +141,21 @@ test("valid binary streams keep all bytes and PDF failures preserve prior output
   await assert.rejects(compileImagesToPdf(["image", "bad"], pdf), /Image 2 of 2/);
   assert.deepEqual(fs.readFileSync(pdf), original);
   assert.deepEqual(fs.readdirSync(dir).sort(), ["album.pdf", "cover.png"]);
+});
+
+test("CLI sanitizes Windows-reserved filenames and rejects unsupported PDF image formats", async t => {
+  assert.equal(sanitizeFilename("CON"), "_CON");
+  assert.equal(sanitizeFilename("nul.txt"), "_nul.txt");
+  assert.equal(sanitizeFilename("clip. ."), "clip");
+  assert.match(sanitizeFilename(".."), /^skyc_\d+$/);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyc-pdf-fmt-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const webp = Buffer.from("52494646240000005745425056503820", "hex");
+  t.mock.method(globalThis, "fetch", async url =>
+    url === "webp" ? new Response(webp, { headers: { "Content-Type": "image/webp" } }) : new Response("<html>err</html>", { headers: { "Content-Type": "text/html" } }));
+  const pdf = path.join(dir, "album.pdf");
+  await assert.rejects(compileImagesToPdf(["webp"], pdf), /Unsupported image format \(webp\)/);
+  await assert.rejects(compileImagesToPdf(["html"], pdf), /HTML instead of media/);
+  assert.equal(fs.existsSync(pdf), false);
 });

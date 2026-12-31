@@ -22,7 +22,16 @@ export function sanitizeFilename(title, maxLength = 80) {
     clean = clean.substring(0, maxLength).replace(/[\uD800-\uDBFF]$/, "").trim();
   }
 
-  return clean || `skyc_${Date.now()}`;
+  // Windows forbids trailing dots/spaces, dot-only names, and DOS device names.
+  clean = clean.replace(/[. ]+$/, "");
+  if (!clean || /^\.+$/.test(clean)) {
+    return `skyc_${Date.now()}`;
+  }
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(clean)) {
+    clean = `_${clean}`;
+  }
+
+  return clean;
 }
 
 /**
