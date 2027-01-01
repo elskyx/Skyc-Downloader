@@ -53,7 +53,8 @@ export function showToast(message, type = "info") {
       return;
     }
   }
-  while (existing.length >= 3) existing[0].remove();
+  const excess = existing.length - 2;
+  for (let i = 0; i < excess; i++) existing[i].remove();
 
   let container = document.getElementById("toastContainer");
   if (!container) {

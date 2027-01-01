@@ -5,7 +5,7 @@ Skyc v1.8.97 tersedia untuk Windows dan Android.
 - Label format unduhan dibersihkan dari sisa `&nbsp;` yang bocor dan membuat kartu meluber.
 
 Windows 64-bit: unduh Skyc_1.8.97_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.8.97_x86-setup.exe.
-Android: unduh Skyc-v1.8.97.apk dan pasang di atas versi sebelumnya.
+Android: unduh Skyc-v1.8.97.apk. Catatan: APK v1.8.97 ter-build sebagai debug APK karena secret keystore belum terpasang di CI — jika gagal memasang di atas versi sebelumnya, hapus versi lama dulu sampai rilis bertanda tangan tetap tersedia.
 
 ---
 
