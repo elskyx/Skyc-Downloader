@@ -46,7 +46,7 @@ public class ShareActivity extends AppCompatActivity {
                 return true;
             }
         });
-        webView.addJavascriptInterface(new MainActivity.SkycHttpBridge(this), "SkycNativeHttp");
+        webView.addJavascriptInterface(new MainActivity.SkycHttpBridge(this, webView), "SkycNativeHttp");
 
         webView.addJavascriptInterface(new ShareBridge(), "SkycShare");
 

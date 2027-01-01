@@ -80,6 +80,36 @@ test("Android receives the headers and type, and refused files are errors", asyn
   await assert.rejects(downloadAndSaveMediaStream(request), /HTML instead of media/);
 });
 
+test("Android prefers async JSBridge methods without blocking the caller", async t => {
+  const calls = [];
+  withWindow(t, {
+    SkycNativeHttp: {
+      downloadFileNativeAsync: (id, json) => {
+        calls.push(["download", JSON.parse(json)]);
+        setTimeout(() => {
+          globalThis.window.__skycNativeResolve(
+            id,
+            JSON.stringify({ success: true, path: "/storage/emulated/0/Pictures/Skyc/Async.png", filename: "Async.png", fileSize: 12 }),
+          );
+        }, 5);
+      },
+      fetchImageBytesAsync: (id, json) => {
+        calls.push(["image", JSON.parse(json)]);
+        setTimeout(() => {
+          globalThis.window.__skycNativeResolve(
+            id,
+            JSON.stringify({ success: true, data: Buffer.from(png).toString("base64") }),
+          );
+        }, 5);
+      },
+    },
+  });
+  assert.equal((await downloadAndSaveMediaStream(request)).filename, "Async.png");
+  assert.deepEqual(await fetchImageBytes(photo), png);
+  assert.equal(calls[0][0], "download");
+  assert.equal(calls[1][0], "image");
+});
+
 test("the browser saves real media under its real type and nothing else", async t => {
   const saved = [];
   withWindow(t, {});
