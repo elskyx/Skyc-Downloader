@@ -361,6 +361,17 @@
   width: 100%;
 }
 
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
 .update-banner-pulse {
   width: 8px;
   height: 8px;

@@ -6,7 +6,7 @@ import { saveMediaFile, downloadAndSaveMediaStream } from "../downloader/storage
 import { sanitizeFilename, getMediaTargetDirectory, downloadTarget } from "../downloader/filename.js";
 import { postProcessDownload } from "../downloader/postProcess.js";
 import { compileImagesToPdf } from "../utils/pdfHelper.js";
-import { showToast, triggerHaptic, formatDuration } from "../utils/index.js";
+import { showToast, triggerHaptic, formatDuration, cleanDisplayText, needsNoReferrer } from "../utils/index.js";
 
 let currentAnalysisData = null;
 let selectedFormatIndex = 0;
@@ -222,11 +222,11 @@ function renderAnalysisResult(data) {
 
   if (!card) return;
 
-  if (titleEl) titleEl.textContent = data.title;
-  if (authorEl) authorEl.textContent = data.author || "Creator";
+  if (titleEl) titleEl.textContent = cleanDisplayText(data.title);
+  if (authorEl) authorEl.textContent = cleanDisplayText(data.author, "Creator");
   if (platBadge) platBadge.textContent = getPlatformDisplayName(data.platform);
   if (thumbImg) {
-    thumbImg.referrerPolicy = "no-referrer"; // i.pximg.net 403s foreign referers
+    thumbImg.referrerPolicy = needsNoReferrer(data.thumbnail) ? "no-referrer" : "";
     thumbImg.src = data.thumbnail || "";
     thumbImg.style.display = data.thumbnail ? "block" : "none";
   }
@@ -262,7 +262,7 @@ function renderAnalysisResult(data) {
 
     formatsGrid.querySelectorAll(".format-option-card").forEach((c, index) => {
       const fmt = allOptions[index];
-      c.querySelector(".format-quality-label").textContent = String(fmt.label || fmt.quality || "Standard").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+      c.querySelector(".format-quality-label").textContent = cleanDisplayText(fmt.label || fmt.quality, "Standard");
       c.querySelector(".format-type-label").textContent = `${fmt.ext || "mp4"} • ${fmt.type || "media"}`.toUpperCase();
       c.addEventListener("click", () => {
         formatsGrid.querySelectorAll(".format-option-card").forEach((other) => other.classList.remove("selected"));
@@ -290,7 +290,11 @@ function setupCarousel(photos) {
   const nextBtn = document.getElementById("carouselNextBtn");
 
   function updateSlide() {
-    if (slideImg) { slideImg.referrerPolicy = "no-referrer"; slideImg.src = photos[currentSlideIndex].url; }
+    if (slideImg) {
+      const url = photos[currentSlideIndex].url;
+      slideImg.referrerPolicy = needsNoReferrer(url) ? "no-referrer" : "";
+      slideImg.src = url;
+    }
     if (dotsContainer) {
       dotsContainer.innerHTML = photos
         .map((_, i) => `<div class="carousel-dot ${i === currentSlideIndex ? "active" : ""}"></div>`)

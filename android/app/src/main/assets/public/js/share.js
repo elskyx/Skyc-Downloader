@@ -5,7 +5,7 @@ import { resolveDownloadUrl, needsAsyncResolving } from "./downloader/resolver.j
 import { downloadAndSaveMediaStream } from "./downloader/storage.js";
 import { downloadTarget } from "./downloader/filename.js";
 import { postProcessDownload } from "./downloader/postProcess.js";
-import { showToast, triggerHaptic } from "./utils/index.js";
+import { showToast, triggerHaptic, cleanDisplayText, needsNoReferrer } from "./utils/index.js";
 
 let currentData = null;
 let selectedFmtIdx = 0;
@@ -46,9 +46,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const thumbEl = document.getElementById("shareThumb");
     const formatsContainer = document.getElementById("shareFormatsContainer");
 
-    if (titleEl) titleEl.textContent = data.title;
-    if (authorEl) authorEl.textContent = data.author || "Creator";
+    if (titleEl) titleEl.textContent = cleanDisplayText(data.title);
+    if (authorEl) authorEl.textContent = cleanDisplayText(data.author, "Creator");
     if (thumbEl) {
+      thumbEl.referrerPolicy = needsNoReferrer(data.thumbnail) ? "no-referrer" : "";
       thumbEl.src = data.thumbnail || "";
       thumbEl.style.display = data.thumbnail ? "block" : "none";
     }
@@ -66,7 +67,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         .join("");
 
       formatsContainer.querySelectorAll(".format-option-card").forEach((c, index) => {
-        c.querySelector("span").textContent = options[index].label || "Media";
+        const opt = options[index];
+        c.querySelector("span").textContent = cleanDisplayText(opt.label || opt.quality, "Media");
         c.addEventListener("click", () => {
           formatsContainer.querySelectorAll(".format-option-card").forEach((other) => other.classList.remove("selected"));
           c.classList.add("selected");

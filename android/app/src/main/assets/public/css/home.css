@@ -247,6 +247,15 @@
   transform-origin: center;
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Composer Inline Feedback Banner */
 .composer-status-banner {
   display: none;
