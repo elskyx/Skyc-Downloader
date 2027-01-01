@@ -49,3 +49,14 @@ jobs:
       - run: npx cap sync android
       - run: bash gradlew :app:testDebugUnitTest --no-daemon
         working-directory: android
+
+  verify-suite:
+    name: Multi-tier verification suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 tests/verify_all.py
+

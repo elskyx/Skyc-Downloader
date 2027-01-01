@@ -91,7 +91,7 @@ skyc
 ## 🛠️ Tumpukan Teknologi & Kompilasi dari Sumber (*Build from Source*)
 
 - **Frontend**: Vanilla JavaScript (ES6+), HTML5, CSS3 Modular (Tema Claude), `pdf-lib`
-- **Android Runtime & Native HTTP**: CapacitorJS + Java + `OkHttp` (`DownloadForegroundService` & `ShareActivity`)
+- **Android Runtime & Native HTTP**: CapacitorJS + Java + `OkHttp` (`ShareActivity`)
 - **Windows Desktop Runtime & Native HTTP**: Tauri v2 (Rust) + `Reqwest`
 - **Scraper Engine & Bundler**: `Axios`, `Cheerio`, & `esbuild`
 
