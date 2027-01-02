@@ -91,7 +91,7 @@ skyc
 ## 🛠️ Tumpukan Teknologi & Kompilasi dari Sumber (*Build from Source*)
 
 - **Frontend**: Vanilla JavaScript (ES6+), HTML5, CSS3 Modular (Tema Claude), `pdf-lib`
-- **Android Runtime & Native HTTP**: CapacitorJS + Java + `OkHttp` (`DownloadForegroundService` & `ShareActivity`)
+- **Android Runtime & Native HTTP**: CapacitorJS + Java + `OkHttp` (`ShareActivity`)
 - **Windows Desktop Runtime & Native HTTP**: Tauri v2 (Rust) + `Reqwest`
 - **Scraper Engine & Bundler**: `Axios`, `Cheerio`, & `esbuild`
 
@@ -130,9 +130,9 @@ Skyc Downloader mengadopsi sistem desain studio profesional yang terdokumentasi 
 
 ## 📄 Lisensi & Atribusi
 
-Proyek `elskyx/Skyc-Downloader` merupakan perangkat lunak sumber terbuka berlisensi **GNU General Public License v3.0 (GPL-3.0)** yang mengadaptasi arsitektur dari [coflyn/Mori](https://github.com/coflyn/Mori).
+Proyek `elskyx/Skyc-Downloader` merupakan perangkat lunak sumber terbuka berlisensi **GNU General Public License v3.0 (GPL-3.0)** (lihat [`LICENSE`](LICENSE)) yang mengadaptasi arsitektur dari [coflyn/Mori](https://github.com/coflyn/Mori).
 
-## Forking & Use Permission
+## Branding & Official Releases
 
-Forking, copying, redistributing, or reusing this project requires prior written permission from Rizky Dwi Putra Piliang (elskyx / Zennn Dev). Contact: Telegram @elskyyyx or Instagram @zennndev.id.
+Kode sumber proyek ini dapat di-fork, disalin, dan didistribusikan ulang sesuai ketentuan GPL-3.0. Untuk penggunaan nama/merek resmi **Skyc / ELSKYX / Zennn Dev** atau distribusi sebagai rilis resmi, silakan hubungi Rizky Dwi Putra Piliang (Telegram `@elskyyyx` atau Instagram `@zennndev.id`).
 

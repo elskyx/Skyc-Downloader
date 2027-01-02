@@ -164,13 +164,10 @@ export async function checkForAppUpdates({ manual = false } = {}) {
             changelog: commitMsg,
             publishedAt: commitDate,
             releaseUrl: commitData.html_url || `https://github.com/${GITHUB_REPO}/commits/main`,
-            // Primary button updates the app: installer asset from the latest
-            // release, falling back to the releases page. The commit itself
-            // stays on the secondary "View on GitHub" button (releaseUrl).
-            downloadUrl: pickReleaseAsset(releaseData).asset?.browser_download_url
-              || releaseData?.html_url
-              || `https://github.com/${GITHUB_REPO}/releases`,
-            downloadLabel: "Update Now",
+            // No newer release tag exists here (checked above), so link to the
+            // commit instead of prompting users to re-download the same version.
+            downloadUrl: commitData.html_url || `https://github.com/${GITHUB_REPO}/commits/main`,
+            downloadLabel: "View Changes",
             uniqueId: `commit_${shortSha}`,
           };
 

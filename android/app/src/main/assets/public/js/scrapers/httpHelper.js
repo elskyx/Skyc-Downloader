@@ -1,5 +1,6 @@
 // public/js/scrapers/httpHelper.js
 import { getUserAgent } from "../utils/index.js";
+import { callNativeHttp, hasNativeHttpMethod } from "../utils/nativeBridge.js";
 
 function safeGetLocalStorage(key) {
   try {
@@ -79,7 +80,7 @@ export async function scraperFetch(options, serverName = "Scraper") {
   }
 
   // 1. Android Native OkHttp Bridge (Bypasses WebView CORS completely)
-  if (typeof window !== "undefined" && window.SkycNativeHttp?.request) {
+  if (typeof window !== "undefined" && hasNativeHttpMethod("requestAsync", "request")) {
     try {
       const payload = JSON.stringify({
         url: options.url,
@@ -87,7 +88,7 @@ export async function scraperFetch(options, serverName = "Scraper") {
         headers,
         body: bodyData,
       });
-      const rawRes = window.SkycNativeHttp.request(payload);
+      const rawRes = await callNativeHttp("requestAsync", "request", payload, getRequestTimeout() + 15000);
       const resObj = JSON.parse(rawRes);
       if (resObj.status >= 200 && resObj.status < 300) {
         return finish(resObj.body, resObj.finalUrl);

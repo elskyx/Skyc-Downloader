@@ -140,6 +140,12 @@
   transform: scale(0.92);
 }
 
+@keyframes shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20%, 60% { transform: translate3d(-6px, 0, 0); }
+  40%, 80% { transform: translate3d(6px, 0, 0); }
+}
+
 /* Fullscreen Media Player Modal */
 .player-modal-panel {
   max-width: 760px;
@@ -359,6 +365,17 @@
   align-items: center;
   gap: 0.65rem;
   width: 100%;
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 .update-banner-pulse {

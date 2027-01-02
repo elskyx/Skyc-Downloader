@@ -53,7 +53,8 @@ export function showToast(message, type = "info") {
       return;
     }
   }
-  while (existing.length >= 3) existing[0].remove();
+  const excess = existing.length - 2;
+  for (let i = 0; i < excess; i++) existing[i].remove();
 
   let container = document.getElementById("toastContainer");
   if (!container) {
@@ -120,3 +121,28 @@ export function formatRelativeTime(timestamp) {
   const day = Math.floor(hr / 24);
   return `${day}d ago`;
 }
+
+/**
+ * Clean leaked HTML non-breaking space entities and collapse whitespace for UI display.
+ */
+export function cleanDisplayText(value, fallback = "") {
+  const cleaned = String(value ?? "")
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || fallback;
+}
+
+/**
+ * Returns true only for image hosts known to reject foreign Referer headers (e.g., Pixiv CDN).
+ */
+export function needsNoReferrer(url) {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "pximg.net" || host.endsWith(".pximg.net");
+  } catch {
+    return false;
+  }
+}
+

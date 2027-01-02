@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -19,7 +20,10 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.util.Iterator;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Headers;
 import okhttp3.MediaType;
@@ -35,6 +39,7 @@ public class MainActivity extends BridgeActivity {
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36";
     private static final long MAX_IMAGE_BYTES = 20L * 1024 * 1024;
     private static final long MAX_REQUEST_BYTES = 20L * 1024 * 1024;
+    private static final ExecutorService bridgeExecutor = Executors.newFixedThreadPool(4);
 
     private static final OkHttpClient httpClient = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
@@ -47,15 +52,59 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (this.bridge != null && this.bridge.getWebView() != null) {
-            this.bridge.getWebView().addJavascriptInterface(new SkycHttpBridge(this), "SkycNativeHttp");
+            WebView webView = this.bridge.getWebView();
+            webView.addJavascriptInterface(new SkycHttpBridge(this, webView), "SkycNativeHttp");
         }
     }
 
     public static class SkycHttpBridge {
         private final Context context;
+        private final WeakReference<WebView> webViewRef;
 
-        public SkycHttpBridge(Context context) {
+        public SkycHttpBridge(Context context, WebView webView) {
             this.context = context;
+            this.webViewRef = new WeakReference<>(webView);
+        }
+
+        private static String jsQuote(String value) {
+            return JSONObject.quote(value != null ? value : "")
+                    .replace("\u2028", "\\u2028")
+                    .replace("\u2029", "\\u2029");
+        }
+
+        private static boolean isValidRequestId(String requestId) {
+            return requestId != null && !requestId.isEmpty() && requestId.length() <= 64;
+        }
+
+        private void deliverAsyncResult(String requestId, String jsonResult) {
+            WebView webView = webViewRef.get();
+            if (webView == null) return;
+            String js = "window.__skycNativeResolve && window.__skycNativeResolve("
+                    + jsQuote(requestId) + "," + jsQuote(jsonResult) + ");";
+            webView.post(() -> {
+                WebView target = webViewRef.get();
+                if (target != null) {
+                    target.evaluateJavascript(js, null);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void requestAsync(String requestId, String jsonPayload) {
+            if (!isValidRequestId(requestId)) return;
+            bridgeExecutor.execute(() -> deliverAsyncResult(requestId, request(jsonPayload)));
+        }
+
+        @JavascriptInterface
+        public void fetchImageBytesAsync(String requestId, String jsonPayload) {
+            if (!isValidRequestId(requestId)) return;
+            bridgeExecutor.execute(() -> deliverAsyncResult(requestId, fetchImageBytes(jsonPayload)));
+        }
+
+        @JavascriptInterface
+        public void downloadFileNativeAsync(String requestId, String jsonPayload) {
+            if (!isValidRequestId(requestId)) return;
+            bridgeExecutor.execute(() -> deliverAsyncResult(requestId, downloadFileNative(jsonPayload)));
         }
 
         private static void validateRemoteUrl(String url) throws IOException {

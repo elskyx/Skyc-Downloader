@@ -1,6 +1,7 @@
 // public/js/downloader/storage.js
 import { checkMediaFile, withExtension, MEDIA_PREFIX_BYTES } from "../utils/mediaFile.js";
 import { withRetry } from "../utils/retry.js";
+import { callNativeHttp, hasNativeHttpMethod } from "../utils/nativeBridge.js";
 
 const asError = err => (err instanceof Error ? err : new Error(String(err)));
 const baseName = path => String(path).split(/[\\/]/).pop();
@@ -98,10 +99,11 @@ async function transferMedia({
   }
 
   // 2. Android Native Bridge Streaming (OkHttp -> Public Media File)
-  if (window.SkycNativeHttp?.downloadFileNative) {
+  if (hasNativeHttpMethod("downloadFileNativeAsync", "downloadFileNative")) {
     onProgress(15, "Connecting Android native stream...");
     const payload = JSON.stringify({ url, filename, subfolder, kind, headers });
-    const res = JSON.parse(window.SkycNativeHttp.downloadFileNative(payload));
+    const rawRes = await callNativeHttp("downloadFileNativeAsync", "downloadFileNative", payload, 600_000);
+    const res = JSON.parse(rawRes);
     if (!res?.success) throw new Error(res?.error || "Android download failed");
     onProgress(100, "Saved to device");
     return res;
@@ -128,8 +130,9 @@ export async function fetchImageBytes({ url, headers = {} }) {
       throw asError(err);
     }
   }
-  if (window.SkycNativeHttp?.fetchImageBytes) {
-    const res = JSON.parse(window.SkycNativeHttp.fetchImageBytes(JSON.stringify({ url, headers })));
+  if (hasNativeHttpMethod("fetchImageBytesAsync", "fetchImageBytes")) {
+    const rawRes = await callNativeHttp("fetchImageBytesAsync", "fetchImageBytes", JSON.stringify({ url, headers }), 180_000);
+    const res = JSON.parse(rawRes);
     if (!res?.success) throw new Error(res?.error || "Image download failed");
     return Uint8Array.from(atob(res.data), char => char.charCodeAt(0));
   }
