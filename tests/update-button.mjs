@@ -37,15 +37,15 @@ test("new release update offers Update Now with the platform installer asset", a
     json: async () =>
       url.includes("/releases/")
         ? {
-            tag_name: "v1.9.2",
-            html_url: "https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.2",
+            tag_name: "v1.9.3",
+            html_url: "https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.3",
             published_at: "2027-01-02T00:00:00Z",
             body: "Release notes",
             assets: [
               {
-                name: "Skyc-v1.9.2.apk",
+                name: "Skyc-v1.9.3.apk",
                 browser_download_url:
-                  "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc-v1.9.2.apk",
+                  "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.3/Skyc-v1.9.3.apk",
               },
             ],
           }
@@ -59,7 +59,7 @@ test("new release update offers Update Now with the platform installer asset", a
   assert.equal(result.update.downloadLabel, "Update Now");
   assert.equal(
     result.update.downloadUrl,
-    "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc-v1.9.2.apk",
+    "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.3/Skyc-v1.9.3.apk",
   );
 });
 

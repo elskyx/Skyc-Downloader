@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.9.1-D97757?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.9.2-D97757?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20CLI-191918?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/Theme-Claude%20Editorial-F4F3EE?style=flat-square&labelColor=191918&color=D97757" alt="Theme">
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License">
@@ -41,9 +41,9 @@ Seluruh paket instalasi siap pakai tersedia di halaman **GitHub Releases** dan *
 
 | Platform | Paket Tersedia | Metode Instalasi |
 | :--- | :--- | :--- |
-| **Android (Universal / x64)** | [**`Skyc-v1.9.1.apk`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc-v1.9.1.apk) | [Unduh Langsung APK](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc-v1.9.1.apk) *(Sideload)* |
-| **Windows Desktop (64-bit x64)** | [**`Skyc_1.9.1_x64-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc_1.9.1_x64-setup.exe) / [**`.msi`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc_1.9.1_x64.msi) | [Unduh Installer .exe](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc_1.9.1_x64-setup.exe) *(NSIS / WiX)* |
-| **Windows Desktop (32-bit x86)** | [**`Skyc_1.9.1_x86-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.1) | Tersedia di [GitHub Releases](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.1) |
+| **Android (Universal / x64)** | [**`Skyc-v1.9.2.apk`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc-v1.9.2.apk) | [Unduh Langsung APK](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc-v1.9.2.apk) *(Sideload)* |
+| **Windows Desktop (64-bit x64)** | [**`Skyc_1.9.2_x64-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc_1.9.2_x64-setup.exe) / [**`.msi`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc_1.9.2_x64.msi) | [Unduh Installer .exe](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc_1.9.2_x64-setup.exe) *(NSIS / WiX)* |
+| **Windows Desktop (32-bit x86)** | [**`Skyc_1.9.2_x86-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.2) | Tersedia di [GitHub Releases](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.2) |
 | **CLI (Terminal)** | [`npx @elskyx/skyc`](https://www.npmjs.com/package/@elskyx/skyc) | Jalankan via Node.js / npm (`skyc <URL>`) |
 
 ---

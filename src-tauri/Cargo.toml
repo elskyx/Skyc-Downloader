@@ -1,6 +1,6 @@
 [package]
 name = "skyc"
-version = "1.9.1"
+version = "1.9.2"
 description = "Skyc Client-Side Media Downloader for Windows"
 authors = ["elskyx"]
 edition = "2021"

@@ -1781,7 +1781,7 @@ h1, h2, h3, h4 {
 .badge-facebook { color: #0866FF; background: rgba(8, 102, 255, 0.08); border-color: rgba(8, 102, 255, 0.22); }
 .badge-twitch { color: #9146FF; background: rgba(145, 70, 255, 0.08); border-color: rgba(145, 70, 255, 0.22); }
 .badge-dailymotion { color: #0F7BFF; background: rgba(15, 123, 255, 0.08); border-color: rgba(15, 123, 255, 0.22); }
-.badge-snackvideo { color: #FF6B00; background: rgba(255, 107, 0, 0.08); border-color: rgba(255, 107, 0, 0.22); }
+.badge-snackvideo { color: #FAD500; background: rgba(250, 213, 0, 0.1); border-color: rgba(250, 213, 0, 0.28); }
 .badge-terabox { color: #2E5B88; background: rgba(46, 91, 136, 0.1); border-color: rgba(46, 91, 136, 0.25); }
 
 .platform-card:hover .badge-tiktok { box-shadow: 0 0 16px rgba(238, 29, 82, 0.25); }
@@ -1798,7 +1798,7 @@ h1, h2, h3, h4 {
 .platform-card:hover .badge-facebook { box-shadow: 0 0 16px rgba(8, 102, 255, 0.25); }
 .platform-card:hover .badge-twitch { box-shadow: 0 0 16px rgba(145, 70, 255, 0.25); }
 .platform-card:hover .badge-dailymotion { box-shadow: 0 0 16px rgba(15, 123, 255, 0.25); }
-.platform-card:hover .badge-snackvideo { box-shadow: 0 0 16px rgba(255, 107, 0, 0.25); }
+.platform-card:hover .badge-snackvideo { box-shadow: 0 0 16px rgba(250, 213, 0, 0.28); }
 .platform-card:hover .badge-terabox { box-shadow: 0 0 16px rgba(46, 91, 136, 0.3); }
 
 .platform-status {

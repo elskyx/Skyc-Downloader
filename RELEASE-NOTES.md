@@ -1,3 +1,13 @@
+Skyc v1.9.2 tersedia untuk Windows dan Android.
+
+- Logo platform diperbaiki: Twitch Clips, Dailymotion, SnackVideo, dan Threads kini memakai logo resmi yang akurat.
+
+Windows 64-bit: unduh Skyc_1.9.2_x64-setup.exe. Windows 32-bit: unduh Skyc_1.9.2_x86-setup.exe.
+Android: unduh Skyc-v1.9.2.apk.
+
+
+---
+
 Skyc v1.9.1 tersedia untuk Windows dan Android.
 
 - Platform: TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Pixiv, Bilibili, Reddit, Twitch Clips, Dailymotion, SnackVideo, dan TeraBox.
