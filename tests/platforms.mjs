@@ -14,14 +14,41 @@ const cases = {
     reply: () => ({ code: 0, data: { id: "71", title: "Clip", hdplay: "https://cdn.example.org/hd.mp4", play: "https://cdn.example.org/sd.mp4", music: "/a.mp3" } }),
     options: ["video mp4 https://www.tikwm.com/video/media/hdplay/71.mp4", "video mp4 https://www.tikwm.com/video/media/play/71.mp4", "audio mp3 https://www.tikwm.com/a.mp3"],
   },
-  douyin: {
-    url: "https://www.douyin.com/video/123",
+  twitch: {
+    url: "https://clips.twitch.tv/SmokyFragileFoxRedCoat-MRH2eCK-8aE8xUzd",
     reply: ({ url }) => {
-      assert.equal(url, "https://www.iesdouyin.com/share/video/123/");
-      const post = { desc: "Clip", video: { play_addr: { url_list: ["https://cdn.example.org/playwm/?video_id=v1&ratio=720p"] } } };
-      return `<script>window._ROUTER_DATA = ${JSON.stringify({ loaderData: { page: { videoInfoRes: { item_list: [post] } } } })}</script>`;
+      assert.equal(url, "https://gql.twitch.tv/gql");
+      return [{ data: { clip: {
+        id: "3111360163", slug: "SmokyFragileFoxRedCoat-MRH2eCK-8aE8xUzd", title: "Clip", durationSeconds: 29,
+        thumbnailURL: "https://cdn.example.org/thumb.jpg",
+        videoQualities: [
+          { frameRate: 30, quality: "360", sourceURL: "https://cdn.example.org/360.mp4" },
+          { frameRate: 60, quality: "1080", sourceURL: "https://cdn.example.org/1080.mp4" },
+        ],
+        playbackAccessToken: { value: "tok", signature: "sig" },
+      } } }];
     },
-    options: ["video mp4 https://cdn.example.org/play/?video_id=v1&ratio=1080p", "video mp4 https://cdn.example.org/play/?video_id=v1&ratio=720p"],
+    options: [
+      "video mp4 https://cdn.example.org/1080.mp4?sig=sig&token=tok",
+      "video mp4 https://cdn.example.org/360.mp4?sig=sig&token=tok",
+    ],
+  },
+  dailymotion: {
+    url: "https://www.dailymotion.com/video/xc0in3m",
+    reply: ({ url }) => {
+      assert.equal(url, "https://www.dailymotion.com/player/metadata/video/xc0in3m");
+      return { id: "xc0in3m", title: "Clip", duration: 120, owner: { screenname: "Owner" },
+        thumbnails: { "720": "https://cdn.example.org/thumb.jpg" } };
+    },
+    options: ["photo jpg https://cdn.example.org/thumb.jpg"],
+  },
+  snackvideo: {
+    url: "https://snackvideo.com/@sample/video/123",
+    reply: () => '<script type="application/ld+json">' + JSON.stringify({
+      "@type": "VideoObject", name: "Clip", contentUrl: "https://cdn.example.org/vine.mp4",
+      thumbnailUrl: ["https://cdn.example.org/cover.webp"], duration: "PT4M42S", creator: "Owner",
+    }) + "</script>",
+    options: ["video mp4 https://cdn.example.org/vine.mp4"],
   },
   instagram: {
     url: "https://www.instagram.com/p/abc/?img_index=1",
@@ -78,13 +105,6 @@ const cases = {
     reply: () => page({ post: { code: "abc", caption: { text: "Clip" }, ...image("1.jpg") } }),
     options: ["photo jpg https://cdn.example.org/1.jpg"],
   },
-  bandcamp: {
-    url: "https://sample.bandcamp.com/album/clip",
-    reply: () => `<script data-tralbum="${attribute({ current: { title: "Clip" }, trackinfo: [
-      { track_num: 1, title: "One", file: { "mp3-128": "https://cdn.example.org/1" } }, { track_num: 2, title: "Locked", file: null },
-      { track_num: 3, title: "Three", file: { "mp3-128": "https://cdn.example.org/3" } }] })}"></script>`,
-    options: ["audio mp3 https://cdn.example.org/1", "audio mp3 https://cdn.example.org/3"],
-  },
   pixiv: {
     url: "https://www.pixiv.net/en/artworks/123",
     reply: ({ url }) => url.endsWith("/pages")
@@ -97,12 +117,6 @@ const cases = {
     reply: ({ url }) => url.includes("/view?aid=123")
       ? { data: { title: "Clip", cid: 1 } } : { data: { durl: [{ url: "https://cdn.example.org/v.mp4" }] } },
     options: ["video mp4 https://cdn.example.org/v.mp4"],
-  },
-  rednote: {
-    url: "https://www.rednote.com/explore/abc?xsec_token=t",
-    reply: () => '<script>window.__INITIAL_STATE__={"user":undefined,"note":{"noteDetailMap":{"abc":{"note":' +
-      '{"title":"Clip","imageList":[{"urlDefault":"http://cdn.example.org/1.jpg"}],"video":undefined}}}}}</script>',
-    options: ["photo jpg https://cdn.example.org/1.jpg"],
   },
   reddit: {
     url: "https://www.reddit.com/r/sample/comments/abc/clip/",
@@ -165,7 +179,6 @@ test("TikWM's own links are only used for TikTok, and one quality is offered onc
   };
   const links = async (url, data) => (await extractMedia(url, tikwm(data))).formats.map(option => option.url);
   const both = { hdplay: "https://cdn.example.org/hd.mp4", play: "https://cdn.example.org/sd.mp4" };
-  assert.deepEqual(await links("https://www.douyin.com/video/123", both), [both.hdplay, both.play]);
   assert.deepEqual(await links("https://vt.tiktok.com/abc/", { play: both.play, hdplay: both.play }), ["https://www.tikwm.com/video/media/hdplay/71.mp4"]);
 });
 

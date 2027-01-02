@@ -17,7 +17,7 @@ import {
   DEFAULT_DOWNLOAD_DIR,
 } from "./engine.js";
 
-const CLI_VERSION = "1.8.97";
+const CLI_VERSION = "1.9.1";
 
 // Dynamic clack and picocolors with graceful fallback
 let p = null;
@@ -100,7 +100,7 @@ ${pc.bold("OPTIONS:")}
 
 ${pc.bold("SUPPORTED PLATFORMS (16):")}
   ${pc.dim("TikTok • Instagram • YouTube • Twitter/X • Spotify • Apple Music • Pinterest • Facebook")}
-  ${pc.dim("Threads • Bandcamp • Pixiv • Bilibili • Douyin • RedNote • Reddit • TeraBox")}
+  ${pc.dim("Threads • Pixiv • Bilibili • Reddit • TeraBox • Twitch Clips • Dailymotion • SnackVideo")}
 
 ${pc.bold("EXAMPLES:")}
   ${pc.dim("# Interactive REPL")}

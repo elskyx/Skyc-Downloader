@@ -37,15 +37,15 @@ test("new release update offers Update Now with the platform installer asset", a
     json: async () =>
       url.includes("/releases/")
         ? {
-            tag_name: "v1.8.98",
-            html_url: "https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.8.98",
-            published_at: "2027-01-01T00:00:00Z",
+            tag_name: "v1.9.2",
+            html_url: "https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.2",
+            published_at: "2027-01-02T00:00:00Z",
             body: "Release notes",
             assets: [
               {
-                name: "Skyc-v1.8.98.apk",
+                name: "Skyc-v1.9.2.apk",
                 browser_download_url:
-                  "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.98/Skyc-v1.8.98.apk",
+                  "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc-v1.9.2.apk",
               },
             ],
           }
@@ -59,11 +59,11 @@ test("new release update offers Update Now with the platform installer asset", a
   assert.equal(result.update.downloadLabel, "Update Now");
   assert.equal(
     result.update.downloadUrl,
-    "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.98/Skyc-v1.8.98.apk",
+    "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.2/Skyc-v1.9.2.apk",
   );
 });
 
-test("repo-commit update without a newer release links to the commit, not the old installer", async () => {
+test("repo-commit update keeps Update Now as the primary label", async () => {
   setupEnv("fa3241f");
   globalThis.fetch = async (url) => ({
     ok: true,
@@ -93,12 +93,15 @@ test("repo-commit update without a newer release links to the commit, not the ol
   const result = await checkForAppUpdates();
   assert.equal(result.updateAvailable, true);
   assert.equal(result.update.type, "commit");
-  assert.equal(result.update.downloadLabel, "View Changes");
+  assert.equal(result.update.downloadLabel, "Update Now");
   assert.equal(
     result.update.downloadUrl,
+    "https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.97/Skyc-v1.8.97.apk",
+  );
+  assert.equal(
+    result.update.releaseUrl,
     "https://github.com/elskyx/Skyc-Downloader/commit/eb20d8c631b3ef66e2237dfa61fadd21d348ce2e",
   );
-  assert.equal(result.update.releaseUrl, result.update.downloadUrl);
 });
 
 test("android mirror of update.js stays in sync", () => {

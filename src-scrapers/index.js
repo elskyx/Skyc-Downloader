@@ -12,21 +12,20 @@ import { scrapeAppleMusic } from "./platforms/applemusic.js";
 import { scrapePinterest } from "./platforms/pinterest.js";
 import { scrapeFacebook } from "./platforms/facebook.js";
 import { scrapeThreads } from "./platforms/threads.js";
-import { scrapeBandcamp } from "./platforms/bandcamp.js";
 import { scrapePixiv } from "./platforms/pixiv.js";
 import { scrapeBilibili } from "./platforms/bilibili.js";
-import { scrapeDouyin } from "./platforms/douyin.js";
-import { scrapeRedNote } from "./platforms/rednote.js";
 import { scrapeReddit } from "./platforms/reddit.js";
 import { scrapeTeraBox } from "./platforms/terabox.js";
+import { scrapeTwitch } from "./platforms/twitch.js";
+import { scrapeDailymotion } from "./platforms/dailymotion.js";
+import { scrapeSnackVideo } from "./platforms/snackvideo.js";
 
 // The CLI ships without public/, so it takes the shared helpers from this bundle.
 export { detectPlatform, checkMediaFile, withExtension, withRetry, MEDIA_PREFIX_BYTES };
-export const SCRAPER_VERSION = 4;
+export const SCRAPER_VERSION = 5;
 
 export const PLATFORM_REGISTRY = {
   tiktok: scrapeTikTok,
-  douyin: scrapeDouyin,
   instagram: scrapeInstagram,
   youtube: scrapeYouTube,
   twitter: scrapeTwitter,
@@ -35,12 +34,13 @@ export const PLATFORM_REGISTRY = {
   pinterest: scrapePinterest,
   facebook: scrapeFacebook,
   threads: scrapeThreads,
-  bandcamp: scrapeBandcamp,
   pixiv: scrapePixiv,
   bilibili: scrapeBilibili,
-  rednote: scrapeRedNote,
   reddit: scrapeReddit,
   terabox: scrapeTeraBox,
+  twitch: scrapeTwitch,
+  dailymotion: scrapeDailymotion,
+  snackvideo: scrapeSnackVideo,
 };
 
 /**

@@ -46,7 +46,9 @@ var __SkycScraperEngine = (() => {
     }
     const matches = (domain) => hostname === domain || hostname.endsWith(`.${domain}`);
     if (matches("tiktok.com")) return "tiktok";
-    if (matches("douyin.com") || matches("iesdouyin.com")) return "douyin";
+    if (matches("snackvideo.com")) return "snackvideo";
+    if (matches("clips.twitch.tv") || matches("twitch.tv")) return "twitch";
+    if (matches("dailymotion.com") || matches("dai.ly")) return "dailymotion";
     if (matches("instagram.com")) return "instagram";
     if (matches("youtube.com") || matches("youtu.be")) return "youtube";
     if (matches("twitter.com") || matches("x.com")) return "twitter";
@@ -55,10 +57,8 @@ var __SkycScraperEngine = (() => {
     if (/(^|\.)pinterest\.(com|[a-z]{2}|com?\.[a-z]{2})$/.test(hostname) || matches("pin.it")) return "pinterest";
     if (matches("facebook.com") || matches("fb.watch")) return "facebook";
     if (matches("threads.com") || matches("threads.net")) return "threads";
-    if (matches("bandcamp.com")) return "bandcamp";
     if (matches("pixiv.net")) return "pixiv";
     if (matches("bilibili.com") || matches("b23.tv")) return "bilibili";
-    if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].some(matches)) return "rednote";
     if (matches("reddit.com") || matches("redd.it")) return "reddit";
     if ([
       "terabox.com",
@@ -1228,37 +1228,6 @@ var __SkycScraperEngine = (() => {
     }, { label: "Threads" });
   }
 
-  // src-scrapers/platforms/bandcamp.js
-  async function scrapeBandcamp(url, fetchClient) {
-    return withRetry(async () => {
-      const html = await fetchPage(fetchClient, url, "Bandcamp");
-      const data = attribute(html, /<[^>]+\sdata-tralbum="[^"]*"[^>]*>/i, "data-tralbum");
-      if (!data) throw new Error("Bandcamp did not return a track or album page.");
-      const release = JSON.parse(data);
-      const tracks = (release.trackinfo || []).filter((track) => /^https?:\/\//i.test(track?.file?.["mp3-128"]));
-      if (!tracks.length) throw finalError("This Bandcamp release has no public stream.");
-      const single = tracks.length === 1;
-      const title = (single ? tracks[0].title : release.current?.title) || "Bandcamp Release";
-      return {
-        platform: "bandcamp",
-        title,
-        author: release.artist || "Bandcamp Artist",
-        thumbnail: release.art_id ? `https://f4.bcbits.com/img/a${release.art_id}_10.jpg` : "",
-        duration: Math.round(tracks[0].duration || 0),
-        formats: tracks.map((track, i) => ({
-          id: `bandcamp_mp3_${i + 1}`,
-          label: single ? "Audio (MP3 128kbps)" : `${track.track_num || i + 1}. ${track.title || "Track"} (MP3 128kbps)`,
-          quality: "128kbps",
-          type: "audio",
-          ext: "mp3",
-          url: track.file["mp3-128"],
-          ...!single && { title: `${track.track_num || i + 1}. ${track.title || "Track"} - ${title}` }
-        })),
-        photos: []
-      };
-    }, { label: "Bandcamp" });
-  }
-
   // src-scrapers/platforms/pixiv.js
   var REFERER = { Referer: "https://www.pixiv.net/" };
   var UGOIRA = 2;
@@ -1356,148 +1325,6 @@ var __SkycScraperEngine = (() => {
         photos: []
       };
     }, { label: "Bilibili" });
-  }
-
-  // src-scrapers/platforms/douyin.js
-  async function viaSharePage(url, fetchClient) {
-    const id = url.match(/(?:\/(?:video|note|slides)\/|[?&](?:modal_id|aweme_id)=)(\d+)/)?.[1];
-    const page = id ? `https://www.iesdouyin.com/share/video/${id}/` : url;
-    const html = await fetchPage(fetchClient, page, "Douyin", { "User-Agent": PHONE_UA });
-    const state = html.match(/window\._ROUTER_DATA\s*=\s*(\{[\s\S]*?\})\s*<\/script>/)?.[1];
-    if (!state) throw new Error("Douyin did not return the share page.");
-    const info = findObject(JSON.parse(state), (node) => Array.isArray(node.item_list));
-    const post = info?.item_list[0];
-    if (!post) {
-      const reason = info?.filter_list?.[0]?.detail_msg;
-      if (reason) throw finalError(`Douyin does not show this post: ${reason}`);
-      throw new Error("Douyin returned no post data.");
-    }
-    const photos = (post.images || []).map((image, i) => ({
-      id: `photo_${i + 1}`,
-      label: `Photo ${i + 1}`,
-      url: image?.url_list?.[0],
-      ext: "jpg",
-      type: "photo"
-    })).filter((photo) => photo.url);
-    const formats = [];
-    const play = photos.length ? "" : post.video?.play_addr?.url_list?.[0];
-    if (play) {
-      const normalized = play.startsWith("//") ? `https:${play}` : play;
-      for (const [ratio, label] of [["1080p", "Video 1080p (No Watermark)"], ["720p", "Video 720p (No Watermark)"]]) {
-        const link = new URL(normalized.replace("/playwm/", "/play/"));
-        link.searchParams.set("ratio", ratio);
-        formats.push({ id: `douyin_${ratio}`, label, quality: ratio, type: "video", ext: "mp4", url: link.href });
-      }
-    }
-    const music = post.music?.play_url?.url_list?.[0];
-    if (music) formats.push({ id: "audio_mp3", label: "Original Audio (MP3)", quality: "MP3", type: "audio", ext: "mp3", url: music });
-    return {
-      platform: "douyin",
-      title: post.desc?.trim() || "Douyin Video",
-      author: post.author?.nickname || "Douyin User",
-      thumbnail: post.video?.cover?.url_list?.[0] || photos[0]?.url || "",
-      duration: Math.round((post.video?.duration || 0) / 1e3),
-      formats,
-      photos
-    };
-  }
-  async function scrapeDouyin(url, fetchClient) {
-    return firstSuccess([
-      ["douyin", () => viaSharePage(url, fetchClient)],
-      ["tikwm", async () => ({ ...await viaTikWM(url, fetchClient), platform: "douyin" })]
-    ], "Douyin");
-  }
-
-  // src-scrapers/platforms/responseHtml.js
-  function responseHtml(response) {
-    if (typeof response === "string" && response.trimStart().startsWith("{")) {
-      try {
-        response = JSON.parse(response);
-      } catch {
-        return "";
-      }
-    }
-    const html = typeof response === "string" ? response : response?.data;
-    return typeof html === "string" ? html.replace(/&amp;|&#38;/g, "&") : "";
-  }
-
-  // src-scrapers/platforms/rednote.js
-  var isWeb3 = (url) => /^https?:\/\//i.test(url || "");
-  var isNote = (node) => Array.isArray(node.imageList) && node.imageList.length > 0 || Boolean(node.video?.media?.stream);
-  async function viaSharePage2(url, fetchClient) {
-    const html = await fetchPage(fetchClient, url, "RedNote", { "User-Agent": PHONE_UA });
-    const state = html.match(/__INITIAL_STATE__\s*=\s*(\{[\s\S]*?\})\s*;?\s*<\/script>/)?.[1];
-    const data = state && JSON.parse(state.replace(/([:[,]\s*)undefined(?=\s*[,}\]])/g, "$1null"));
-    const note = findObject(data, isNote);
-    if (!note) {
-      throw finalError("RedNote did not show this note. Copy a fresh link with the Share button, because older links expire.");
-    }
-    const streams = note.video?.media?.stream || {};
-    const videos = ["h264", "h265", "av1", "h266"].flatMap((codec) => streams[codec] || []).map((stream) => ({ ...stream, url: [stream.masterUrl, ...stream.backupUrls || []].find(isWeb3) })).filter((stream) => stream.url);
-    const best = videos[0];
-    const images = (note.imageList || []).map((image) => [image.urlDefault, image.url, image.infoList?.at(-1)?.url, image.urlPre].find(isWeb3)).filter(Boolean);
-    const secure = (link) => link.replace(/^http:/, "https:");
-    return {
-      platform: "rednote",
-      title: note.title || note.desc?.split("\n")[0].slice(0, 90) || "RedNote Note",
-      author: note.user?.nickname || note.user?.nickName || "RedNote Creator",
-      thumbnail: images[0] ? secure(images[0]) : "",
-      duration: Math.round((best?.duration || 0) / 1e3),
-      formats: best ? [{
-        id: "rednote_video",
-        label: "RedNote Video (MP4)",
-        quality: best.height ? `${Math.min(best.width, best.height)}p` : "Original",
-        type: "video",
-        ext: "mp4",
-        url: secure(best.url)
-      }] : [],
-      // For video notes the only image is the cover.
-      photos: best ? [] : images.map((image, i) => ({
-        id: `rednote_p${i + 1}`,
-        label: `Photo ${i + 1}`,
-        url: secure(image),
-        ext: "jpg",
-        type: "photo"
-      }))
-    };
-  }
-  async function viaDlPanda(url, fetchClient) {
-    const html = responseHtml(await fetchClient({
-      method: "POST",
-      rawText: true,
-      url: "https://dlpanda.com/id/rednote",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Referer: "https://dlpanda.com/" },
-      data: { url }
-    }, "DLPandaRedNote"));
-    const video = html.match(/href="([^"]*(?:sns-video|\.mp4)[^"]*)"/i)?.[1];
-    const images = [...html.matchAll(/<img[^>]+src="([^">]+(?:sns-webpic|ci\.xiaohongshu\.com)[^">]*)"/gi)].map((match) => match[1]);
-    if (!video && !images.length) throw new Error("DLPanda returned no media.");
-    return {
-      platform: "rednote",
-      title: "RedNote Note",
-      author: "RedNote Creator",
-      thumbnail: images[0] || "",
-      duration: 0,
-      formats: video ? [{ id: "rednote_video", label: "RedNote Video (MP4)", quality: "Original", type: "video", ext: "mp4", url: video }] : [],
-      photos: video ? [] : images.map((image, i) => ({ id: `rednote_p${i + 1}`, label: `Photo ${i + 1}`, url: image, ext: "jpg", type: "photo" }))
-    };
-  }
-  async function scrapeRedNote(url, fetchClient) {
-    let expired;
-    return firstSuccess([
-      ["rednote", async () => {
-        try {
-          return await viaSharePage2(url, fetchClient);
-        } catch (err) {
-          if (!err.final) throw err;
-          expired = err;
-          return null;
-        }
-      }],
-      ["dlpanda", () => viaDlPanda(url, fetchClient)]
-    ], "RedNote").catch((err) => {
-      throw expired || err;
-    });
   }
 
   // src-scrapers/platforms/reddit.js
@@ -1608,11 +1435,163 @@ var __SkycScraperEngine = (() => {
     }]], "TeraBox");
   }
 
+  // src-scrapers/platforms/twitch.js
+  var GQL_URL = "https://gql.twitch.tv/gql";
+  var CLIENT_ID = "ue6666qo983tsx6so1t0vnawi233wa";
+  var CLIP_QUERY = `query ClipsPage_VideoQualities($slug: ID!) {
+  clip(slug: $slug) {
+    id slug title durationSeconds thumbnailURL
+    videoQualities { frameRate quality sourceURL }
+    playbackAccessToken(params: { platform: "web", playerType: "site" }) { value signature }
+  }
+}`;
+  function twitchClipSlug(url) {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return "";
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === "clips.twitch.tv" || host.endsWith(".clips.twitch.tv")) {
+      return parsed.pathname.split("/").filter(Boolean)[0] || "";
+    }
+    const match = parsed.pathname.match(/\/clip\/([^/?#]+)/i);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+  async function scrapeTwitch(url, fetchClient) {
+    const slug = twitchClipSlug(url);
+    if (!slug) throw new Error("Use the link of a Twitch clip, for example clips.twitch.tv/<slug>.");
+    return firstSuccess([
+      ["Twitch", async () => {
+        const res = await fetchClient({
+          method: "POST",
+          url: GQL_URL,
+          headers: {
+            "Client-ID": CLIENT_ID,
+            "Content-Type": "application/json",
+            Origin: "https://www.twitch.tv",
+            Referer: "https://www.twitch.tv/"
+          },
+          data: { operationName: "ClipsPage_VideoQualities", query: CLIP_QUERY, variables: { slug } }
+        }, "Twitch");
+        const payload = typeof res === "string" ? JSON.parse(res) : res;
+        const entry = Array.isArray(payload) ? payload[0] : payload;
+        const clip = entry?.data?.clip;
+        if (!clip) {
+          const message = entry?.errors?.[0]?.message;
+          if (/not found|does not exist|could not resolve/i.test(message || "")) {
+            throw finalError("This Twitch clip is unavailable or has been deleted.");
+          }
+          throw new Error(message || "Twitch returned no clip data.");
+        }
+        const token = clip.playbackAccessToken;
+        const signed = (option) => {
+          const link = new URL(option.sourceURL);
+          if (token?.signature && token?.value) {
+            link.searchParams.set("sig", token.signature);
+            link.searchParams.set("token", token.value);
+          }
+          return link.href;
+        };
+        const qualities = (clip.videoQualities || []).filter((option) => typeof option?.sourceURL === "string" && option.sourceURL.startsWith("https://")).sort((a, b) => Number(b.quality) - Number(a.quality));
+        if (!qualities.length) throw finalError("This Twitch clip has no downloadable video.");
+        const formats = qualities.map((option, i) => {
+          const quality = `${option.quality || "Source"}p`;
+          return {
+            id: `twitch_${clip.slug || slug}_${i + 1}`,
+            label: `Video (${quality})`,
+            quality,
+            type: "video",
+            ext: "mp4",
+            url: signed(option)
+          };
+        });
+        return {
+          platform: "twitch",
+          title: clip.title || "Twitch Clip",
+          author: "Twitch",
+          thumbnail: clip.thumbnailURL || "",
+          duration: Math.round(Number(clip.durationSeconds) || 0),
+          formats,
+          photos: []
+        };
+      }]
+    ], "Twitch");
+  }
+
+  // src-scrapers/platforms/dailymotion.js
+  var VIDEO_ID2 = /(?:dailymotion\.com\/(?:video|embed\/video)\/)([a-z0-9]+)/i;
+  async function scrapeDailymotion(url, fetchClient) {
+    const id = url.match(VIDEO_ID2)?.[1];
+    if (!id) throw new Error("Use a public Dailymotion video link, for example dailymotion.com/video/xc0in3m.");
+    const data = await fetchJson(fetchClient, `https://www.dailymotion.com/player/metadata/video/${id}`, "Dailymotion");
+    if (!data || data.error || data.id !== id) {
+      throw finalError("This Dailymotion video is unavailable, private, or restricted.");
+    }
+    const thumbnail = data.thumbnails?.["720"] || data.thumbnails?.["480"] || data.thumbnail_url || "";
+    if (!thumbnail) throw finalError("Dailymotion did not provide a public video preview.");
+    return {
+      platform: "dailymotion",
+      title: data.title || "Dailymotion Video",
+      author: data.owner?.screenname || data.channel || "Dailymotion",
+      thumbnail,
+      duration: Math.round(Number(data.duration) || 0),
+      formats: [],
+      photos: [{ id: `dailymotion_preview_${id}`, label: "Video preview (thumbnail)", url: thumbnail, ext: "jpg", type: "photo" }]
+    };
+  }
+
+  // src-scrapers/platforms/snackvideo.js
+  function parseVideoObjects(html) {
+    const videos = [];
+    const re = /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
+    let match;
+    while ((match = re.exec(html)) !== null) {
+      let data;
+      try {
+        data = JSON.parse(match[1]);
+      } catch {
+        continue;
+      }
+      const list = Array.isArray(data) ? data : [data];
+      for (const item of list) {
+        if (item?.["@type"] === "VideoObject" && typeof item.contentUrl === "string") {
+          videos.push(item);
+        }
+      }
+    }
+    return videos;
+  }
+  async function scrapeSnackVideo(url, fetchClient) {
+    const html = await fetchClient({
+      method: "GET",
+      url,
+      rawText: true,
+      headers: { "User-Agent": PHONE_UA, Accept: "text/html", "Accept-Language": "en-US,en;q=0.9" }
+    }, "SnackVideo");
+    const page = typeof html === "string" ? html : html?.body;
+    const video = parseVideoObjects(page)[0];
+    if (!video) throw new Error("SnackVideo did not return this clip's page.");
+    const thumb = Array.isArray(video.thumbnailUrl) ? video.thumbnailUrl[0] : video.thumbnailUrl;
+    const seconds = (video.duration || "").match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/i);
+    const duration = Number(seconds?.[1] || 0) * 3600 + Number(seconds?.[2] || 0) * 60 + Number(seconds?.[3] || 0);
+    const author = typeof video.creator === "string" ? video.creator : video.creator?.name || "SnackVideo";
+    return {
+      platform: "snackvideo",
+      title: (video.name || "SnackVideo Clip").trim(),
+      author,
+      thumbnail: thumb || "",
+      duration,
+      formats: [{ id: "snack_video", label: "Video (MP4)", quality: "MP4", type: "video", ext: "mp4", url: video.contentUrl }],
+      photos: []
+    };
+  }
+
   // src-scrapers/index.js
-  var SCRAPER_VERSION = 4;
+  var SCRAPER_VERSION = 5;
   var PLATFORM_REGISTRY = {
     tiktok: scrapeTikTok,
-    douyin: scrapeDouyin,
     instagram: scrapeInstagram,
     youtube: scrapeYouTube,
     twitter: scrapeTwitter,
@@ -1621,12 +1600,13 @@ var __SkycScraperEngine = (() => {
     pinterest: scrapePinterest,
     facebook: scrapeFacebook,
     threads: scrapeThreads,
-    bandcamp: scrapeBandcamp,
     pixiv: scrapePixiv,
     bilibili: scrapeBilibili,
-    rednote: scrapeRedNote,
     reddit: scrapeReddit,
-    terabox: scrapeTeraBox
+    terabox: scrapeTeraBox,
+    twitch: scrapeTwitch,
+    dailymotion: scrapeDailymotion,
+    snackvideo: scrapeSnackVideo
   };
   async function extractMedia(url, fetchClient) {
     if (!url || typeof url !== "string") {
