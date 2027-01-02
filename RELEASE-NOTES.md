@@ -1,11 +1,26 @@
+Skyc v1.9.1 tersedia untuk Windows dan Android.
+
+- Platform: TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Pixiv, Bilibili, Reddit, Twitch Clips, Dailymotion, SnackVideo, dan TeraBox.
+- Menghapus Douyin, Bandcamp, RedNote, dan kartu Bluesky yang tidak punya extractor.
+- Twitch Clips dan SnackVideo dapat diunduh sebagai MP4; Dailymotion menyediakan metadata dan pratinjau video.
+- Perbaikan rilis: fallback APK debug dan publish-always saat signing secret belum tersedia.
+- Tombol utama pembaruan selalu "Update Now", termasuk untuk commit repo.
+- Notice izin fork versi owner dikembalikan.
+
+Windows 64-bit: unduh Skyc_1.9.1_x64-setup.exe. Windows 32-bit: unduh Skyc_1.9.1_x86-setup.exe.
+Android: unduh Skyc-v1.9.1.apk.
+
+
+---
+
 Skyc v1.8.97 tersedia untuk Windows dan Android.
 
 - Notifikasi galat yang sama tidak lagi menumpuk belasan; pesan identik cukup memperbarui yang sudah tampil, maksimal tiga sekaligus.
 - Pratinjau gambar Pixiv kembali tampil (server gambar Pixiv menolak referer asing, sekarang dimuat tanpa referer).
 - Label format unduhan dibersihkan dari sisa `&nbsp;` yang bocor dan membuat kartu meluber.
 
-Windows 64-bit: unduh Skyc_1.8.97_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.8.97_x86-setup.exe.
-Android: unduh Skyc-v1.8.97.apk. Catatan: APK v1.8.97 ter-build sebagai debug APK karena secret keystore belum terpasang di CI — jika gagal memasang di atas versi sebelumnya, hapus versi lama dulu sampai rilis bertanda tangan tetap tersedia.
+Windows 64-bit: unduh Skyc_1.9.1_x64-setup.exe dan jalankan installer. Untuk Windows 32-bit, pilih Skyc_1.9.1_x86-setup.exe.
+Android: unduh Skyc-v1.9.1.apk. Catatan: APK v1.9.1 ter-build sebagai debug APK karena secret keystore belum terpasang di CI — jika gagal memasang di atas versi sebelumnya, hapus versi lama dulu sampai rilis bertanda tangan tetap tersedia.
 
 ---
 

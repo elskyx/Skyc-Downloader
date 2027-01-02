@@ -45,7 +45,9 @@ export function detectPlatform(url) {
   const matches = domain => hostname === domain || hostname.endsWith(`.${domain}`);
 
   if (matches("tiktok.com")) return "tiktok";
-  if (matches("douyin.com") || matches("iesdouyin.com")) return "douyin";
+  if (matches("snackvideo.com")) return "snackvideo";
+  if (matches("clips.twitch.tv") || matches("twitch.tv")) return "twitch";
+  if (matches("dailymotion.com") || matches("dai.ly")) return "dailymotion";
   if (matches("instagram.com")) return "instagram";
   if (matches("youtube.com") || matches("youtu.be")) return "youtube";
   if (matches("twitter.com") || matches("x.com")) return "twitter";
@@ -55,10 +57,8 @@ export function detectPlatform(url) {
   if (/(^|\.)pinterest\.(com|[a-z]{2}|com?\.[a-z]{2})$/.test(hostname) || matches("pin.it")) return "pinterest";
   if (matches("facebook.com") || matches("fb.watch")) return "facebook";
   if (matches("threads.com") || matches("threads.net")) return "threads";
-  if (matches("bandcamp.com")) return "bandcamp";
   if (matches("pixiv.net")) return "pixiv";
   if (matches("bilibili.com") || matches("b23.tv")) return "bilibili";
-  if (["xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"].some(matches)) return "rednote";
   if (matches("reddit.com") || matches("redd.it")) return "reddit";
   if (["terabox.com", "terabox.app", "teraboxapp.com", "1024tera.com", "1024terabox.com",
     "terasharelink.com", "freeterabox.com", "nephobox.com"].some(matches)) return "terabox";
@@ -72,7 +72,9 @@ export function detectPlatform(url) {
 export function getPlatformDisplayName(key) {
   const map = {
     tiktok: "TikTok",
-    douyin: "Douyin",
+    snackvideo: "SnackVideo",
+    twitch: "Twitch",
+    dailymotion: "Dailymotion",
     instagram: "Instagram",
     youtube: "YouTube",
     twitter: "X / Twitter",
@@ -81,10 +83,8 @@ export function getPlatformDisplayName(key) {
     pinterest: "Pinterest",
     facebook: "Facebook",
     threads: "Threads",
-    bandcamp: "Bandcamp",
     pixiv: "Pixiv",
     bilibili: "Bilibili",
-    rednote: "RedNote",
     reddit: "Reddit",
     terabox: "TeraBox",
     generic: "Web"

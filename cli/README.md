@@ -38,4 +38,4 @@ An existing file is never replaced: the new one is saved as `Name (2).ext`.
 
 ## Supported Platforms
 
-TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote, Reddit, and TeraBox.
+TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Pixiv, Bilibili, Reddit, Twitch Clips, Dailymotion, SnackVideo, and TeraBox.

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.8.97-D97757?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.9.1-D97757?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Windows%20%7C%20CLI-191918?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/Theme-Claude%20Editorial-F4F3EE?style=flat-square&labelColor=191918&color=D97757" alt="Theme">
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square" alt="License">
@@ -41,9 +41,9 @@ Seluruh paket instalasi siap pakai tersedia di halaman **GitHub Releases** dan *
 
 | Platform | Paket Tersedia | Metode Instalasi |
 | :--- | :--- | :--- |
-| **Android (Universal / x64)** | [**`Skyc-v1.8.97.apk`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.97/Skyc-v1.8.97.apk) | [Unduh Langsung APK](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.97/Skyc-v1.8.97.apk) *(Sideload)* |
-| **Windows Desktop (64-bit x64)** | [**`Skyc_1.8.97_x64-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.97/Skyc_1.8.97_x64-setup.exe) / [**`.msi`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.97/Skyc_1.8.97_x64.msi) | [Unduh Installer .exe](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.8.97/Skyc_1.8.97_x64-setup.exe) *(NSIS / WiX)* |
-| **Windows Desktop (32-bit x86)** | [**`Skyc_1.8.97_x86-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.8.97) | Tersedia di [GitHub Releases](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.8.97) |
+| **Android (Universal / x64)** | [**`Skyc-v1.9.1.apk`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc-v1.9.1.apk) | [Unduh Langsung APK](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc-v1.9.1.apk) *(Sideload)* |
+| **Windows Desktop (64-bit x64)** | [**`Skyc_1.9.1_x64-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc_1.9.1_x64-setup.exe) / [**`.msi`**](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc_1.9.1_x64.msi) | [Unduh Installer .exe](https://github.com/elskyx/Skyc-Downloader/releases/download/v1.9.1/Skyc_1.9.1_x64-setup.exe) *(NSIS / WiX)* |
+| **Windows Desktop (32-bit x86)** | [**`Skyc_1.9.1_x86-setup.exe`**](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.1) | Tersedia di [GitHub Releases](https://github.com/elskyx/Skyc-Downloader/releases/tag/v1.9.1) |
 | **CLI (Terminal)** | [`npx @elskyx/skyc`](https://www.npmjs.com/package/@elskyx/skyc) | Jalankan via Node.js / npm (`skyc <URL>`) |
 
 ---
@@ -77,7 +77,7 @@ skyc
 
 ## ✨ Fitur Utama
 
-- **Dukungan 16 Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Bandcamp, Pixiv, Bilibili, Douyin, RedNote (Xiaohongshu), Reddit, dan TeraBox. Lagu penuh di Spotify dan Apple Music dilindungi DRM, jadi dari keduanya Skyc hanya menyimpan cuplikan resmi sekitar 30 detik.
+- **Dukungan 16 Platform**: Unduh media bebas tanda air dari TikTok, Instagram, YouTube, Twitter/X, Spotify, Apple Music, Pinterest, Facebook, Threads, Pixiv, Bilibili, Reddit, Twitch Clips, Dailymotion, SnackVideo, dan TeraBox. Lagu penuh di Spotify dan Apple Music dilindungi DRM, jadi dari keduanya Skyc hanya menyimpan cuplikan resmi sekitar 30 detik.
 - **Desain Hangat Bergaya Claude**: Antarmuka bersih dan nyaman di mata dengan palet *Warm Parchment* (`#F4F3EE`), *Warm Obsidian* (`#191918`), dan aksen *Terracotta* (`#D97757`).
 - **Tanpa Kode dari Internet**: *Scraper* ikut di dalam aplikasi; Skyc tidak pernah mengunduh kode lalu menjalankannya. Saat sebuah platform mengubah strukturnya, perbaikannya datang lewat versi aplikasi baru yang Anda pasang sendiri.
 - **Unduhan Paralel Berkecepatan Tinggi**: Mengunduh *playlist* musik, album, dan galeri foto *carousel* secara bersamaan hingga 5 *worker thread* paralel.
@@ -132,7 +132,7 @@ Skyc Downloader mengadopsi sistem desain studio profesional yang terdokumentasi 
 
 Proyek `elskyx/Skyc-Downloader` merupakan perangkat lunak sumber terbuka berlisensi **GNU General Public License v3.0 (GPL-3.0)** (lihat [`LICENSE`](LICENSE)) yang mengadaptasi arsitektur dari [coflyn/Mori](https://github.com/coflyn/Mori).
 
-## Branding & Official Releases
+## Forking & Use Permission
 
-Kode sumber proyek ini dapat di-fork, disalin, dan didistribusikan ulang sesuai ketentuan GPL-3.0. Untuk penggunaan nama/merek resmi **Skyc / ELSKYX / Zennn Dev** atau distribusi sebagai rilis resmi, silakan hubungi Rizky Dwi Putra Piliang (Telegram `@elskyyyx` atau Instagram `@zennndev.id`).
+Forking, copying, redistributing, or reusing this project requires prior written permission from Rizky Dwi Putra Piliang (elskyx / Zennn Dev). Contact: Telegram @elskyyyx or Instagram @zennndev.id.
 

@@ -7,11 +7,12 @@ import { detectPlatform, downloadMediaFile, scrapeUrl, compileImagesToPdf, sanit
 
 test("each platform URL reaches its own handler", async t => {
   const domains = {
-    tiktok: "www.tiktok.com", douyin: "douyin.com", instagram: "instagram.com",
+    tiktok: "www.tiktok.com", instagram: "instagram.com",
     youtube: "youtu.be", twitter: "x.com", spotify: "open.spotify.com",
     applemusic: "music.apple.com", pinterest: "pin.it", facebook: "fb.watch",
-    threads: "threads.net", bandcamp: "example.bandcamp.com", pixiv: "pixiv.net",
-    bilibili: "b23.tv", rednote: "xhslink.com", reddit: "redd.it", terabox: "www.terabox.com"
+    threads: "threads.net", pixiv: "pixiv.net",
+    bilibili: "b23.tv", reddit: "redd.it", terabox: "www.terabox.com",
+    twitch: "clips.twitch.tv", dailymotion: "www.dailymotion.com", snackvideo: "snackvideo.com"
   };
   const registry = globalThis.__SkycScraperEngine.PLATFORM_REGISTRY;
   assert.deepEqual(Object.keys(registry).sort(), Object.keys(domains).sort());

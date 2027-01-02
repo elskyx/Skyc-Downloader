@@ -9,7 +9,7 @@
 //
 // PART means that the first and best option works but another one does not.
 // It needs a normal home connection: platforms refuse many datacenter addresses,
-// so this does not run in GitHub Actions. TeraBox and RedNote have no lasting
+// so this does not run in GitHub Actions. TeraBox has no lasting
 // public sample. Pass a link of your own to check them.
 //
 // Once a day is enough. An internet provider can take many runs in a row for an
@@ -24,7 +24,6 @@ import { scraperFetch } from "../public/js/scrapers/httpHelper.js";
 
 const SAMPLES = [
   "https://www.tiktok.com/@scout2015/video/6718335390845095173",
-  "https://www.douyin.com/video/6961737553342991651",
   "https://www.instagram.com/reel/CDUMkliABpa/",
   "https://www.instagram.com/p/BQ0eAlwhDrw/",
   "https://www.youtube.com/watch?v=jNQXAC9IVRw",
@@ -35,7 +34,9 @@ const SAMPLES = [
   "https://www.facebook.com/facebook/videos/10153231379946729/",
   "https://www.facebook.com/reel/1195289147628387",
   "https://www.threads.com/@threads/post/DhGO_xADtWU",
-  "https://youtube-dl.bandcamp.com/track/youtube-dl-test-song",
+  "https://clips.twitch.tv/SmokyFragileFoxRedCoat-MRH2eCK-8aE8xUzd",
+  "https://www.dailymotion.com/video/xc0in3m",
+  "https://snackvideo.com/@marimatos561/video/5217288797796877577",
   "https://www.pixiv.net/en/artworks/966412",
   "https://www.bilibili.com/video/BV17x411w7KC",
   "https://www.reddit.com/r/videos/comments/6rrwyj/that_small_heart_attack/",

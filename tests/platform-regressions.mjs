@@ -58,26 +58,6 @@ test("every media signature is judged as the shared table says", () => {
   }
 });
 
-test("Bandcamp reads HTML and preserves query parameters in the audio URL", async () => {
-  const url = "https://sample.bandcamp.com/track/demo";
-  const audio = "https://example.org/demo.mp3?x=1&y=2";
-  const media = await extractMedia(url, async request => {
-    assert.equal(request.rawText, true);
-    const data = { artist: "A & B", trackinfo: [{ file: { "mp3-128": audio } }] };
-    const encoded = JSON.stringify(data).replaceAll("&", "&amp;").replaceAll('"', "&quot;");
-    return '<script data-tralbum="' + encoded + '"></script>';
-  });
-  assert.equal(media.formats[0].url, audio);
-  assert.equal(media.author, "A & B");
-});
-
-test("Bandcamp rejects challenge pages and tracks without public audio", async t => {
-  t.mock.method(console, "warn", () => {});
-  for (const html of ['<title>Client Challenge</title>', '<script data-tralbum="{}"></script>']) {
-    await assert.rejects(extractMedia("https://sample.bandcamp.com/track/demo", async () => html));
-  }
-});
-
 const sample = "https://www.bilibili.com/video/BV1example/";
 const mp4 = "https://example.org/media.mp4?lang=en";
 const metadata = { data: { title: "Demo", cid: 10, pages: [{ page: 2, cid: 20, part: "Second" }] } };
@@ -112,21 +92,57 @@ test("Bilibili rejects missing, split and unsupported playback sources", async (
   }
 });
 
-for (const [url, source, html, expected] of [
-  ["https://xiaohongshu.com/explore/abc", "DLPandaRedNote",
-    '<img src="https://sns-webpic.example.org/demo.jpg?a=1&amp;b=2">', "https://sns-webpic.example.org/demo.jpg?a=1&b=2"],
-]) {
-  test(source + " handles raw HTML and JSON-wrapped HTML", async () => {
-    for (const response of [html, JSON.stringify({ data: html })]) {
-      const result = await extractMedia(url, async (request, name) => {
-        if (name !== source) return {};
-        assert.equal(request.rawText, true);
-        return response;
-      });
-      assert.equal((result.formats[0] || result.photos[0]).url, expected);
-    }
+test("Twitch accepts both clip URL shapes and signs each quality link", async () => {
+  for (const url of [
+    "https://clips.twitch.tv/SmokyFragileFoxRedCoat-MRH2eCK-8aE8xUzd",
+    "https://www.twitch.tv/somechannel/clip/SmokyFragileFoxRedCoat-MRH2eCK-8aE8xUzd",
+  ]) {
+    const media = await extractMedia(url, async ({ data }, name) => {
+      assert.equal(name, "Twitch");
+      assert.equal(data.variables.slug, "SmokyFragileFoxRedCoat-MRH2eCK-8aE8xUzd");
+      return [{ data: { clip: {
+        slug: data.variables.slug, title: "Clip", durationSeconds: 5, thumbnailURL: "https://cdn.example.org/t.jpg",
+        videoQualities: [{ quality: "720", sourceURL: "https://cdn.example.org/720.mp4" }],
+        playbackAccessToken: { value: "tok", signature: "sig" },
+      } } }];
+    });
+    assert.equal(media.platform, "twitch");
+    assert.equal(media.formats[0].url, "https://cdn.example.org/720.mp4?sig=sig&token=tok");
+  }
+});
+
+test("Twitch reports a deleted clip instead of an empty download", async () => {
+  await assert.rejects(extractMedia("https://clips.twitch.tv/MissingSlug", async () => ([
+    { errors: [{ message: "Could not resolve clip" }] },
+  ])), /unavailable or has been deleted/);
+});
+
+test("Dailymotion offers a preview and rejects unavailable videos", async () => {
+  const media = await extractMedia("https://www.dailymotion.com/video/xc0in3m", async () => ({
+    id: "xc0in3m", title: "Clip", duration: 60, owner: { screenname: "Owner" },
+    thumbnails: { "720": "https://cdn.example.org/thumb.jpg" },
+  }));
+  assert.equal(media.platform, "dailymotion");
+  assert.equal(media.photos[0].url, "https://cdn.example.org/thumb.jpg");
+  await assert.rejects(extractMedia("https://www.dailymotion.com/video/xc0in3m", async () => ({
+    error: { message: "not found" },
+  })), /unavailable, private, or restricted/);
+});
+
+test("SnackVideo reads the VideoObject JSON-LD and rejects generic pages", async () => {
+  const html = '<script type="application/ld+json">' + JSON.stringify({
+    "@type": "VideoObject", name: "Clip", contentUrl: "https://cdn.example.org/clip.mp4",
+    thumbnailUrl: ["https://cdn.example.org/cover.webp"], duration: "PT1M5S", creator: "Owner",
+  }) + "</script>";
+  const media = await extractMedia("https://snackvideo.com/@sample/video/123", async (request, name) => {
+    assert.equal(name, "SnackVideo");
+    assert.equal(request.rawText, true);
+    return html;
   });
-}
+  assert.equal(media.duration, 65);
+  assert.equal(media.formats[0].url, "https://cdn.example.org/clip.mp4");
+  await assert.rejects(extractMedia("https://snackvideo.com/@sample/video/123", async () => "<title>SnackVideo</title>"));
+});
 
 test("Instagram embed extracts handle instead of profile URL", async () => {
   const html = '<div data-media-type="GraphImage">' +
@@ -137,25 +153,6 @@ test("Instagram embed extracts handle instead of profile URL", async () => {
     throw new Error("blocked");
   });
   assert.equal(result.author, "@demo_user");
-});
-
-test("Douyin handles protocol-relative video URLs", async () => {
-  const state = {
-    loaderData: {
-      page: {
-        videoInfoRes: {
-          item_list: [{
-            desc: "Sample",
-            author: { nickname: "User" },
-            video: { play_addr: { url_list: ["//cdn.example.org/playwm/123.mp4"] }, duration: 5000 },
-          }],
-        },
-      },
-    },
-  };
-  const html = `<script>window._ROUTER_DATA = ${JSON.stringify(state)}</script>`;
-  const result = await extractMedia("https://www.douyin.com/video/71234567890", async () => html);
-  assert.equal(result.formats[0].url, "https://cdn.example.org/play/123.mp4?ratio=1080p");
 });
 
 test("Pinterest decodes HTML entities in fallback metadata", async () => {
